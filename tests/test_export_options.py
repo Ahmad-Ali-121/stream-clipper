@@ -22,12 +22,27 @@ def _clip(tmp_path, cid="0h01m00s", work="twitch_1", **more):
 
 # ---- names ----
 
-def test_a_title_becomes_a_file_name_windows_accepts():
-    assert safe_name('He said "WHAT?" / 10:30 | <live>') == "He said WHAT 10 30 live"
-    assert safe_name("  dots and spaces...  ") == "dots and spaces"
-    assert safe_name("x" * 300) == "x" * 90
-    assert safe_name("CON") == "" and safe_name("???") == "" and safe_name(None) == ""
+def test_a_title_becomes_a_file_name_windows_accepts_and_still_reads_the_same(tmp_path):
+    """Ahmad, 2026-12-02: "video when exported should have name as same as title but the video's name is not title".
+    The signs Windows refuses were being left out, which changed 29 of his 51 titles (mostly a lost question mark)."""
+    from clipper.post import LOOKALIKE
+
+    assert set(LOOKALIKE) == set('?:"/\\|*<>')                                          # every sign Windows refuses, and no other
+    name = safe_name('He said "WHAT?" / 10:30 | <live> * \\')
+    assert not set(name) & set('?:"/\\|*<>') and len(name) == len('He said "WHAT?" / 10:30 | <live> * \\')   # each one swapped, none dropped
+    assert name == "He said \u02baWHAT\uff1f\u02ba \u2215 10\ua78930 \u01c0 \uff1clive\uff1e \uff0a \uff3c"
+    assert safe_name("GTA 6 mein aage kya hoga?") == "GTA 6 mein aage kya hoga\uff1f"
+    assert safe_name("  He went in anyway...  ") == "He went in anyway..."                  # the dots are part of the title
+    assert safe_name("line one\nline two\ttabbed") == "line one line two tabbed"
+    assert safe_name("x" * 300) == "x" * 150 and safe_name("x" * 300, 60) == "x" * 60
+    assert safe_name("CON") == "" and safe_name("nul.") == "" and safe_name("...") == "" and safe_name(None) == "" and safe_name("   ") == ""
+    assert safe_name("???") == "\uff1f\uff1f\uff1f"
     assert safe_name("یہ کیا ہوا #shorts") == "یہ کیا ہوا #shorts"  # other alphabets and hashtags are fine in a file name
+    for title in ('He said "WHAT?" / 10:30 | <live> * \\', "He went in anyway...", "Kya hoga? Ducky Bhai | GTA 6: part 2"):
+        made = tmp_path / (safe_name(title) + ".mp4")                                    # Windows itself is asked
+        made.write_bytes(b"v")
+        assert made.exists() and [f.name for f in tmp_path.iterdir() if f.name == made.name] == [made.name]
+        assert made.with_suffix(".txt").name == safe_name(title) + ".txt"                # the upload text beside it keeps the whole name
 
 
 def test_each_version_is_named_by_its_own_title():
@@ -40,14 +55,20 @@ def test_each_version_is_named_by_its_own_title():
     assert export_stem(same, "c1", "_B")[0] == "One title (B)" and export_stem({**same, "title_b": ""}, "c1", "_B")[0] == "One title (B)"
 
 
-def test_without_a_real_title_the_old_name_is_kept():
+def test_only_a_clip_with_no_title_at_all_keeps_the_old_name():
     assert export_stem({"channel": "Lacy"}, "0h01m00s", "") == ("Lacy_0h01m00s", False)
     assert export_stem({"channel": "Lacy", "title": "  "}, "0h01m00s", "_B") == ("Lacy_0h01m00s_B", False)
-    # the title written without AI is only a placeholder ("Lacy stream moment"): not a name to find a video by
+    # a title written without AI ("Lacy stream moment") is still the title the page shows, so it is the name (until 2026-12-02 it was not)
     plain = {"channel": "Lacy", "title": "Lacy stream moment", "copy_source": "plain", "copy_auto": ["title", "hook"]}
-    assert export_stem(plain, "0h01m00s", "_explained") == ("Lacy_0h01m00s_explained", False)
-    # ... but a title the person typed over it is theirs
+    assert export_stem(plain, "0h01m00s", "_A") == ("Lacy stream moment", True)
+    assert export_stem(plain, "0h01m00s", "_B") == ("Lacy stream moment (B)", True)
+    assert export_stem(plain, "0h01m00s", "_explained") == ("Lacy stream moment (explained)", True)
     assert export_stem({**plain, "title": "My own title", "copy_auto": ["hook"]}, "0h01m00s", "")[0] == "My own title"
+    # in messages such a clip is still named by streamer and number: every clip of the streamer has that same title
+    from clipper.pipeline import clip_label
+
+    assert clip_label(plain, "0h01m00s") == "Lacy 0h01m00s" and clip_label({**plain, "copy_source": "claude-opus-5-5"}, "0h01m00s") == "Lacy stream moment"
+    assert export_stem({"title": "A question? Really: yes", "title_b": "x" * 200}, "c", "_B", limit=50)[0] == "x" * 50
 
 
 def test_two_clips_with_one_title_both_stay_and_a_new_title_replaces_the_old_file(tmp_path):

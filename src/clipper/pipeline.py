@@ -811,6 +811,8 @@ def clip_label(state: dict, clip_id: str) -> str:
     from .post import export_stem
 
     stem, titled = export_stem(state, clip_id)
+    if state.get("copy_source") == "plain" and "title" in (state.get("copy_auto") or []):
+        titled = False  # written without AI: every clip of the streamer has that same title, so it does not tell them apart
     return stem if titled else f"{state.get('channel', '')} {clip_id}".strip()
 
 

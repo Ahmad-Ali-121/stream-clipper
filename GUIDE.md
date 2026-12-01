@@ -170,8 +170,11 @@ Each finished video is named after its title, so you can find it by reading the 
 
 - The A version is called by **Title (version A)**, the B version by **Title, version B**. If B has no title of its own, it is the A title with "(B)".
 - An explainer has "(explained)" after the title.
-- A clip with no real title (AI was not available, so its title is only the placeholder "... stream moment") keeps the old kind of name: the streamer, the clip's number, and `_A`, `_B` or `_explained`.
-- Signs Windows does not allow in a file name (such as ? : " /) are left out. Two clips with the same title on one day both stay: the second gets "(2)".
+- What the **Title** box says is what the file is called, also when the title was written without AI ("... stream moment"). Only a clip with no title at all keeps the old kind of name: the streamer, the clip's number, and `_A`, `_B` or `_explained`.
+- **The name reads the same as the title, sign for sign.** Windows refuses nine signs in a file name: `? : " / \ | * < >`. The program does not leave them out; it puts a sign in their place that looks the same and that Windows accepts. So "GTA 6 mein aage kya hoga?" is saved as "GTA 6 mein aage kya hoga？.mp4": in the folder you see the question mark (with a little more space after it). Dots at the end of a title stay too.
+- These look-alike signs are only in the file's name. The **text file beside the video** (same name, ending in .txt) has the title with the ordinary signs: copy the title from there when you post, since a site that fills in the title from the file name would take the look-alike signs.
+- The whole title is used, up to 150 letters (no platform takes a longer title). Two clips with the same title on one day both stay: the second gets "(2)".
+- Videos made before 2 December 2026 keep the name they got then. A clip gets its new name when its videos are made again.
 - If you change a title and make the video again the same day, the file with the old title is replaced, so you never have two copies of one video.
 
 The text file with the upload text has the same name as its video. A Done clip also lists its finished files in its editor (**Finished files in the ready folder**), and **Open the videos folder** beside **Make videos** opens today's folder on this computer.

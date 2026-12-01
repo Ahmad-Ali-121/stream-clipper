@@ -132,23 +132,38 @@ _RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f
 VERSION_OF = {"": "a", "_A": "a", "_B": "b", "_explained": "xa", "_explained_A": "xa", "_explained_B": "xb"}
 
 
-def safe_name(text: str, limit: int = 90) -> str:
-    """A title as a file name Windows accepts: no \\ / : * ? " < > |, no line breaks, not too long. Empty when nothing is left."""
-    text = re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", str(text or ""))
-    text = re.sub(r"\s+", " ", text).strip(" .")[:limit].rstrip(" .")
-    return "" if not text or text.split(".")[0].upper() in _RESERVED else text
+# Windows refuses nine signs in a file name. Each is swapped for a sign that looks the same and is allowed, so the file reads
+# like the title. Until 2026-12-02 they were left out, and "aage kya hoga?" was saved as "aage kya hoga": Ahmad's rule is
+# that a video is called what its title says. The colon, slash, bar and quote stand-ins are in Windows' own font (Segoe UI);
+# the others are the full-width forms, which Windows draws from its East Asian fonts.
+LOOKALIKE = {"?": "\uff1f", ":": "\ua789", '"': "\u02ba", "/": "\u2215", "\\": "\uff3c", "|": "\u01c0", "*": "\uff0a", "<": "\uff1c", ">": "\uff1e"}
+_SWAP = str.maketrans(LOOKALIKE)
+NAME_LIMIT = 150  # letters of a title used in a file name; no title a platform accepts is that long, so none is cut
 
 
-def export_stem(state: dict, clip_id: str, suffix: str = "") -> tuple[str, bool]:
+def safe_name(text: str, limit: int = NAME_LIMIT) -> str:
+    """A title as a file name Windows accepts, reading the same as the title. Empty when nothing is left.
+
+    The nine signs Windows refuses become their look-alikes (``LOOKALIKE``); line breaks become spaces. Dots at the end stay:
+    the name always gets ".mp4" after it, so "He went in anyway..." is a name Windows accepts.
+    """
+    text = re.sub(r"[\x00-\x1f\x7f]", " ", str(text or "").translate(_SWAP))
+    text = re.sub(r"\s+", " ", text).strip()[:max(1, limit)].rstrip()
+    if not text.strip(". ") or text.split(".")[0].strip().upper() in _RESERVED:
+        return ""  # nothing but dots, or one of the names Windows keeps for itself (CON, NUL, COM1 ...)
+    return text
+
+
+def export_stem(state: dict, clip_id: str, suffix: str = "", limit: int = NAME_LIMIT) -> tuple[str, bool]:
     """The name of an exported video, without ".mp4", and whether it is the clip's title.
 
-    The title is used when there is a real one (written by AI or typed by you): title A for the A version, title B for
-    the B version, "(explained)" added for the explainer. A clip whose title is only the placeholder written without AI,
-    or that has none, keeps the old name: streamer_clip, with _A, _B or _explained.
+    The title the page shows is the name: title A for the A version, title B for the B version, "(explained)" added for
+    the explainer. That holds for a title written without AI too ("Lacy stream moment"): what the Title box says is what
+    the file is called. Only a clip with no title at all keeps the old name: streamer_clip, with _A, _B or _explained.
+    ``limit``: how many letters of the title may be used (a very long data folder path leaves less room).
     """
     key = VERSION_OF.get(suffix, "a")
-    placeholder = set(state.get("copy_auto") or []) if state.get("copy_source") == "plain" else set()
-    a, b = (("" if k in placeholder else safe_name(state.get(k))) for k in ("title", "title_b"))
+    a, b = (safe_name(state.get(k), limit) for k in ("title", "title_b"))
     if key in ("b", "xb"):
         title = b if b and b.casefold() != a.casefold() else (f"{a} (B)" if a else "")
     else:
@@ -187,7 +202,13 @@ def export_clip(clip_dir: Path, ready_root: Path, brief: Brief | None = None, vi
     key = VERSION_OF.get(suffix, "a")
     exports = dict(state.get("exports") or {})
     before = Path(exports[key]) if exports.get(key) else None
-    stem, titled = export_stem(state, clip_dir.name, suffix)
+    # Windows takes a whole path of about 260 letters. What the folder leaves over, after the longest things that can follow the
+    # title (" (explained)", " (99)", ".mp4.part"), is how much of the title fits; with a usual data folder that is all of it.
+    room = 250 - len(str(day)) - 1 - len(" (explained) (99).mp4.part")
+    limit = max(40, min(NAME_LIMIT, room))
+    stem, titled = export_stem(state, clip_dir.name, suffix, limit=limit)
+    if titled and len(safe_name(state.get("title_b" if key in ("b", "xb") and str(state.get("title_b") or "").strip() else "title"), 10000)) > limit:
+        log.warning("clip %s: its title is longer than a file name can be in %s, so the file is called by the first %d letters of it", clip_dir.name, day, limit)
     video, n = day / f"{stem}.mp4", 2
     same = lambda a, b: b is not None and os.path.normcase(str(a)) == os.path.normcase(str(b))  # noqa: E731
     # Another clip has this name today: keep both. That also holds for clips without a title, which are named after
