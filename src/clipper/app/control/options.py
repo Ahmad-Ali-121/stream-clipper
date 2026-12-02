@@ -207,6 +207,10 @@ def clean_options(raw: dict) -> dict[str, dict[str, Any]]:
             if value not in BACKENDS:
                 raise ValueError(f"the preferred connection must be one of: {', '.join(BACKENDS)}")
             out.setdefault("llm", {})["prefer"] = value
+        elif key == "auto_update":
+            if not isinstance(value, bool):
+                raise ValueError("Update by itself must be on or off")
+            out.setdefault("update", {})["auto"] = value
         elif key == "llm_enabled":
             if not isinstance(value, bool):
                 raise ValueError("Use AI for titles and ratings must be on or off")

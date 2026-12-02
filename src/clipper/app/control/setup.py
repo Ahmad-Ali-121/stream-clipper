@@ -64,6 +64,13 @@ class SetupAndUpdate:
                     state = h.check_update(self.cfg)
                     if state.get("behind"):
                         log.info("a newer version is on GitHub: %s change(s) behind%s", state["behind"], f" ({state['why']})" if state.get("why") else "")
+                    # "Update by itself when the program starts" (off unless switched on): only in the first minutes after the start,
+                    # once per run, and never while a job that an update would cut off is running.
+                    if (state.get("can") and self.cfg.update.auto and not getattr(self, "auto_updated", False)
+                            and time.time() - self.began < 600 and not self.running() and not self.finishing and not self.maint["running"]):
+                        self.auto_updated = True
+                        log.info("a newer version is taken by itself, as switched on under Settings (Update by itself)")
+                        self.start_update({"stop_watching": True})
                 except Exception as e:
                     log.error("GitHub could not be asked for a newer version: %s", e, exc_info=True)
 
@@ -82,7 +89,8 @@ class SetupAndUpdate:
             threading.Thread(target=clear, daemon=True, name="auto-clean").start()
         upd = saved.get("update") or {}
         return {"items": items, "summary": health.summary(items), "maint": {**self.maint, "lines": self.maint["lines"][-200:]},
-                "can_update": bool(upd.get("can")), "launcher": bool(os.environ.get("CLIPPER_LAUNCHER"))}
+                "can_update": bool(upd.get("can")), "behind": int(upd.get("behind") or 0), "launcher": bool(os.environ.get("CLIPPER_LAUNCHER")),
+                "auto_update": bool(self.cfg.update.auto)}
 
     # ---- the step-by-step setup guide ----
 
@@ -233,44 +241,87 @@ class SetupAndUpdate:
                                      "-DataDir", str(self.cfg.data_dir), "-NoShortcut"], say, str(PROJECT_ROOT))
             if code != 0:
                 raise ValueError(f"the setup step ended with exit code {code}; the lines above say why")
+            self._retry_soon(3)   # what could not be made while something was missing is tried again, by itself
 
         return self._maintain("Repair", work)
 
-    def start_update(self) -> dict:
-        """Take the newest version from GitHub (fast-forward only), install what it needs, and restart if the launcher can."""
-        from .. import health
+    RESUME = "resume-watch.json"  # in the data folder: "watching was stopped for an update; start it again when the program is back"
 
-        if self.watching() or self.running() or self.finishing:
-            raise ValueError("something is still running (watching live channels, finding moments, or making videos). An update replaces the program's "
-                             "files and restarts it, which would cut that work off. Stop it or wait, then update")
+    def start_update(self, raw: dict | None = None) -> dict:
+        """Take the newest version from GitHub (fast-forward only), install what it needs, fetch the tools it needs, and restart
+        if the launcher can. One press does all of it.
+
+        Watching does not have to be stopped by hand first: with ``stop_watching`` (the page asks the person once) the watch is
+        stopped here, and started again when the program is back. Finding moments and making videos are not cut off: for
+        those the update waits to be asked again."""
+        from .. import health
+        from ...core.work import write_json
+
+        if self.running() or self.finishing:
+            raise ValueError("a job is still running (finding moments, making clips, or making videos). An update restarts the program, which would cut "
+                             "that work off. Wait for it to end or stop it, then update")
+        resume = self.watching()
+        if resume and not (raw or {}).get("stop_watching"):
+            raise ValueError("WATCHING IS ON. Update needs to stop watching for a few minutes and starts it again afterwards. Press Update again and say yes to that")
+        marker = self.cfg.data_dir / self.RESUME
+
+        def watch_again(say) -> None:
+            marker.unlink(missing_ok=True)
+            try:
+                self.start_watch({})
+                say("watching was started again.")
+            except Exception as e:
+                say(f"WATCHING COULD NOT BE STARTED AGAIN: {e}. Open Live channels and press Start watching.")
 
         def work(say) -> None:
-            say.step(1, 4, "asking GitHub what is new")
+            if resume:
+                say("watching is stopped for the update; it is started again afterwards")
+                write_json(marker, {"at": time.time()})   # written first: if the program is closed half-way, the next start still resumes
+                self.stop_watch()
+            restarting = False
+            try:
+                restarting = update(say)
+            finally:
+                if resume and not restarting:
+                    watch_again(say)
+
+        def update(say) -> bool:
+            say.step(1, 5, "asking GitHub what is new")
             state = health.update_state(fetch=True)
             if not state["can"]:
                 # Not a failure: there is simply nothing to do, or this copy must not be changed. Say so plainly.
                 say("No update was made: " + (state["why"] or "this copy is already the newest version") + ".")
                 health.full_check(self.reload(), speech=health.speech_model_there(self.cfg))
-                return
+                return False
             say(f"{state['behind']} change(s) to take from GitHub")
             for n, cmd in enumerate((["git", "merge", "--ff-only", "origin/main"],
                                      ["uv", "sync", "--frozen"] + (["--extra", "gpu"] if (PROJECT_ROOT / ".venv/Lib/site-packages/nvidia/cublas").exists() else []))):
-                say.step(n + 2, 4, ("taking the new version", "installing what it needs")[n])
+                say.step(n + 2, 5, ("taking the new version", "installing what it needs")[n])
                 say("> " + " ".join(cmd))
                 if (code := self._run_logged(cmd, say, str(PROJECT_ROOT))) != 0:
                     raise ValueError(f"'{' '.join(cmd)}' ended with exit code {code}; the lines above say why")
-            say.step(4, 4, "checking that everything still works")
+            # The new version may need a newer outside tool (on 1 December 2026 Twitch began to refuse the older download tool).
+            # The setup script that just arrived knows which; before, this was a second button to find and press (Repair).
+            say.step(4, 5, "fetching the tools the new version needs")
+            if sys.platform == "win32":
+                code = self._run_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(PROJECT_ROOT / "setup.ps1"),
+                                         "-DataDir", str(self.cfg.data_dir), "-NoShortcut", "-ToolsOnly"], say, str(PROJECT_ROOT))
+                if code != 0:
+                    say(f"THE TOOLS COULD NOT ALL BE FETCHED (the step ended with exit code {code}; the lines above say why). The program itself is updated. "
+                        "Open Settings, Setup check, and press Repair when the internet works again.")
+            # The speech model is NOT tried here any more. Loading it takes from one minute to a quarter of an hour, and all that
+            # time the program was not restarted and a watch that was stopped for the update stayed stopped (seen on a test
+            # copy on 2026-12-03: twelve and a half minutes). It is tried by the program that comes back, in the background.
+            say.step(5, 5, "noting the new version")
             cfg = self.reload()
-            there = health.speech_model_there(cfg)
-            if not there:
-                say("the speech model is not on this computer yet, so it was not tried. The Captions step of Set up downloads it when you press its button.")
-            health.full_check(cfg, speech=there)
+            health.after_update(cfg)
             if os.environ.get("CLIPPER_LAUNCHER") and self.shutdown:
-                say("updated. Restarting the program now; this page reconnects by itself.")
+                say("updated. Restarting the program now; this page reconnects by itself." + (" Watching starts again after the restart." if resume else ""))
                 self.exit_code = 42
                 threading.Timer(1.5, self.shutdown).start()
-            else:
-                say("updated. Now close the program (Ctrl+C in its terminal) and start it again.")
+                return True
+            say("updated. Now close the program (Ctrl+C in its terminal) and start it again.")
+            return False
 
         return self._maintain("Update", work)
 

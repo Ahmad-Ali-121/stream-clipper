@@ -38,3 +38,12 @@ def not_started_by_the_page(monkeypatch):
     pressing Repair on a real copy). A test that wants either mark sets it itself."""
     monkeypatch.delenv("CLIPPER_ASK_FIRST", raising=False)
     monkeypatch.delenv("CLIPPER_CONFIG", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_retry_by_itself(monkeypatch):
+    """A little after it starts, the program tries again the clips whose download failed, in a job of its own. A test that
+    starts the program's controls must not have that fire half a minute later, in the middle of some other test."""
+    from clipper.app import control
+
+    monkeypatch.setattr(control.Control, "_retry_soon", lambda self, seconds: None)

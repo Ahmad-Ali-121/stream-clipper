@@ -48,6 +48,7 @@ class Control(SavingOptions, Watching, Jobs, MakingVideos, SetupAndUpdate, AiCon
         self.maint = {"name": "", "running": False, "lines": []}  # the one maintenance job: full check, repair or update
         self.health_started = False
         self.update_asked = 0.0  # when GitHub was last asked for a newer version
+        self.began = time.time()  # when this run of the program started
         self.voice_check: dict | None = None  # what ElevenLabs said the last time it was asked (Settings, Narrator voice)
         # Jobs started from the page say how far they are in this file (see progress.py); the page shows it as a percentage.
         self.progress_path = cfg.data_dir / "progress.json"

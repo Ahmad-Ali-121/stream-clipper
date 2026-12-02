@@ -20,12 +20,22 @@ class Watching:
     One part of ``Control`` (see ``panel.py``): ``self`` is the Control object."""
 
     def autostart(self) -> None:
-        """When the program opens: start watching the saved list by itself, if that was asked for."""
+        """When the program opens: start watching the saved list by itself, if that was asked for, or if watching was stopped for an update."""
         cfg = self.cfg
-        if cfg.watch.autostart and cfg.watch.channels and not self.watching():
+        marker = cfg.data_dir / "resume-watch.json"
+        resume = False
+        try:
+            # only a fresh note counts: one left by an update that never came back must not start a watch days later
+            resume = marker.exists() and time.time() - marker.stat().st_mtime < 3600
+            marker.unlink(missing_ok=True)
+        except OSError as e:
+            log.warning("the note to start watching again after the update could not be read (%s)", e)
+        self._retry_soon(45)   # clips whose download failed are tried again by themselves, once the program has settled
+        if (cfg.watch.autostart or resume) and cfg.watch.channels and not self.watching():
             try:
                 self.start_watch({})
-                log.info("watching started by itself (%s): each creator is clipped whenever they go live", ", ".join(cfg.watch.channels))
+                log.info("watching started %s (%s): each creator is clipped whenever they go live",
+                         "again after the update" if resume else "by itself", ", ".join(cfg.watch.channels))
             except Exception as e:  # shown on the page; the page itself must still open
                 self.watch_problem = f"WATCHING COULD NOT START BY ITSELF: {e}"
                 log.error("%s", self.watch_problem)

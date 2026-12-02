@@ -9,8 +9,9 @@
             <button class="btn" id="b-hcheck" onclick="hAct('/api/health/check')">Run the full check</button>
             <button class="btn" id="b-hrepair" data-yours onclick="hAct('/api/health/repair','Repair downloads anything that is missing (up to about 300 MB) and can take a few minutes. If the Microsoft Visual C++ runtime (a part of Windows that captions need) is missing, Windows will ask you to allow the Microsoft installer for it: press Yes. Continue?')">Repair</button>
             <button class="btn" id="b-hdoctor" hidden onclick="hAct('/api/health/doctor','This tries the speech model in several ways and writes a report under Setup check. It takes a few minutes and downloads nothing large. Continue?')" title="When captions do not work: tries the speech model several ways and writes a report to copy when you ask for help">Find out why captions fail</button>
-            <button class="btn primary" id="b-hupdate" hidden onclick="hAct('/api/health/update','Update downloads the newest version of this program from GitHub. Your clips, settings and keys stay as they are. Continue?')">Update</button>
+            <button class="btn primary" id="b-hupdate" data-yours hidden onclick="updateNow()">Update</button>
           </div>
+          <label class="switch" style="margin-top:10px"><input type="checkbox" id="h-auto" data-yours onchange="saveAutoUpdate()"><span><b>Update by itself when the program starts</b>Off: when a new version is ready, a line at the top of every page says so, and one press on <i>Update now</i> takes it. On: the program takes it by itself when it is started, and restarts once. An update can also fetch a newer tool (up to about 50 MB).</span></label>
           <div class="bar indet" id="h-bar" hidden><i></i></div><div class="pct" id="h-pct" hidden></div>
           <div class="note" id="h-note" hidden></div>
           </div></details></div>

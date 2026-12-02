@@ -6,8 +6,9 @@
 
 # Add -Gpu on a PC with an NVIDIA card to also install NVIDIA's libraries (about 1 GB), so speech-to-text runs on the card.
 # Add -NoShortcut to skip the "Stream Clipper" shortcut on the desktop.
+# Add -ToolsOnly to fetch only the outside tools and models that are missing or too old, and stop there (the Update button does this).
 # Leave -DataDir out on a PC that is already set up: the folder it uses now is kept.
-param([string]$DataDir = "", [switch]$Gpu, [switch]$NoShortcut)
+param([string]$DataDir = "", [switch]$Gpu, [switch]$NoShortcut, [switch]$ToolsOnly)
 
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -136,6 +137,13 @@ foreach ($f in 'voices-v1.0.bin', 'kokoro-v1.0.int8.onnx') {
 if (Get-Command node -ErrorAction SilentlyContinue) { Write-Host '  OK       node (needed by yt-dlp for YouTube)' }
 else { Write-Host '  MISSING  node: install Node.js, yt-dlp needs it for YouTube' -ForegroundColor Yellow }
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { Write-Host '  NVIDIA GPU found: it is used automatically (speech also needs the CUDA 12 and cuDNN 9 libraries)' }
+
+if ($ToolsOnly) {
+    # What the Update button asks for: the new version's tools are in place. Python's parts were installed by the update itself,
+    # and the tests, the hardware check and the shortcut belong to a full setup.
+    Write-Host 'The tools this version needs are in place.'
+    exit 0
+}
 
 Write-Host ''
 Write-Host '== Python environment (pinned by uv.lock) =='

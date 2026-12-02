@@ -78,6 +78,17 @@ def check_update(cfg: Config) -> dict:
     return state
 
 
+def after_update(cfg: Config) -> None:
+    """Right after an update: note that this copy is now the newest (so the "new version" line goes away), and mark the full
+    check as due, so that the program that comes back tries the speech model by itself, in the background, as it does once a day.
+    Nothing slow happens here: the restart, and a watch waiting for it, must not wait for a model to load."""
+    path = cfg.data_dir / "health.json"
+    saved = read_json(path, {}) or {}
+    saved["update"], saved["update_at"] = update_state(fetch=False), time.time()
+    saved["checked_at"] = 0
+    write_json(path, saved)
+
+
 def quick_checks(cfg: Config) -> list[dict]:
     from ..core import hw
     from ..writing import llm

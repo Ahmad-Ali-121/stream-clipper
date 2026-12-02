@@ -53,4 +53,7 @@ main{min-width:0;padding:0 28px 80px}
 #lk-phone.wait #lk-empty{color:var(--text)}
 @media (max-width:860px){.app{grid-template-columns:1fr}.nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.navlist{flex-direction:row;flex-wrap:wrap}.navlist button.on::before{display:none}.navfill,.navsep{display:none}.status{flex-direction:row;flex-wrap:wrap}main{padding:0 14px 60px}}
 body.nopanel .app{grid-template-columns:1fr}body.nopanel .nav,body.nopanel .panelonly{display:none!important}
-
+/* a line at the top of every page: a new version is ready, or something the program needs is missing */
+#updbar,#fixbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:var(--r);background:var(--surface)}
+#updbar[hidden],#fixbar[hidden]{display:none}
+#updbar .btn,#fixbar .btn{margin:0}#fixbar{border-left-color:var(--warn)}

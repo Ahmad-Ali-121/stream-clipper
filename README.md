@@ -247,7 +247,7 @@ src/clipper/
                   clips.py   edits.py   bin.py   look_preview.py   health.py (setup check)   setupguide.py   help.py
                   control/ (what the page's buttons start: options, settings, watching, jobs, videos, setup, ai, voice, keys_cleanup)
                   page/ (the page itself: index.html, pages/ one per menu entry, styles/ and scripts/ cut by area)
-tests/          501 unit tests (uv run python -m pytest -q), and 5 that drive the page in Edge or Chrome
+tests/          511 unit tests (uv run python -m pytest -q), and 5 that drive the page in Edge or Chrome
                 (uv run --with playwright python -m pytest -q tests/test_browser.py)
 ```
 

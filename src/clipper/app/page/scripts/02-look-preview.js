@@ -45,8 +45,28 @@ function drawHealth(h){
   for(const id of ['b-hcheck','b-hrepair','b-hupdate','b-hdoctor'])$(id).disabled=h.maint.running;
   $('b-hdoctor').hidden=!(h.items||[]).some(i=>i.id==='speech'&&i.state==='bad');
   $('b-hupdate').hidden=!h.can_update;
+  if(document.activeElement!==$('h-auto'))$('h-auto').checked=!!h.auto_update;
+  /* On every page, not only under Settings: a new version is ready (one press takes it), or something this version needs is missing or too old. */
+  let later=false;try{later=sessionStorage.getItem('updlater')==='1'}catch(e){}
+  const showUpd=h.can_update&&!h.maint.running&&!later;
+  $('updbar').hidden=!showUpd;
+  if(showUpd)$('updtext').textContent='A new version of Stream Clipper is ready'+(h.behind?' ('+h.behind+' change'+(h.behind>1?'s':'')+')':'')+'. ';
+  const needFix=(h.items||[]).filter(i=>i.state==='bad'&&/Repair/.test(i.fix||''));
+  $('fixbar').hidden=!needFix.length||h.maint.running||showUpd;   /* an update comes first: it may bring the very thing that is missing */
+  if(needFix.length)$('fixtext').textContent='The program needs one more thing before it can work fully: '+needFix.map(i=>i.name.split(' (')[0]).join(', ')+'. ';
   const last=h.maint.lines.length?h.maint.lines[h.maint.lines.length-1]:'';
   $('h-note').hidden=!h.maint.lines.length; $('h-note').innerHTML=(h.maint.running?'<b>'+esc(h.maint.name)+' is running…</b> ':'')+esc(last);
   logTo('hlog',h.maint.lines);
 }
 async function hAct(url,ask){if(ask&&!confirm(ask))return;act(url,{})}
+/* One press for an update: the new version, what it needs, the tools it needs, and a restart. While watching it asks once, stops the watch and starts it again afterwards. */
+async function updateNow(){
+  const w=!!(last&&last.watching);
+  if(!confirm('Update Stream Clipper now?'+NL+NL+'It downloads the newest version and any newer tool that version needs (up to about 50 MB), then restarts by itself. Your clips, settings and keys stay as they are. It takes a few minutes.'
+    +(w?NL+NL+'You are watching live channels. Watching is stopped for the update and started again by itself afterwards; moments in those few minutes are missed.':'')))return;
+  if(document.activeElement)document.activeElement.blur();
+  const r=await send('/api/health/update',{stop_watching:w}); if(r.error){toast(r.error,true);return}
+  show(r);toast('Updating. This page reconnects by itself when the program is back.')}
+function updLater(){try{sessionStorage.setItem('updlater','1')}catch(e){}$('updbar').hidden=true}
+function fixNow(){hAct('/api/health/repair','Fetch what is missing now?'+NL+NL+'It downloads only what this version needs and does not have (up to about 300 MB, usually far less) and takes a few minutes. Stop watching first if you are watching.')}
+function saveAutoUpdate(){const on=$('h-auto').checked;if(document.activeElement)document.activeElement.blur();act('/api/options',{auto_update:on})}

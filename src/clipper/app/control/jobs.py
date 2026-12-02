@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import threading
 import sys
 import time
 from pathlib import Path
@@ -146,6 +147,66 @@ class Jobs:
         cmd = ["cut", info["url"], "--range", m.group(2), "--pieces", ",".join(f"{a:g}-{b:g}" for a, b in pieces)]
         cmd += ["--no-part-label"] if raw.get("part_label") is False else []
         return self._start_job(cmd, f"making {len(pieces)} clip(s) from the cutting board")
+
+    AUTO_TRIES = 2  # how often one clip is tried again without anybody pressing anything
+
+    def failed_clips(self, automatic: bool = False) -> list[str]:
+        """The clips whose video could not be fetched and that can be tried again, as "<video folder>/<clip>".
+
+        ``automatic``: only those that were not already tried twice by the program itself, from the last two weeks (the
+        recording of an older stream has usually left the site)."""
+        from ...core.work import clip_dirs, done, read_json
+        from ...pipeline import all_works
+
+        keys: list[str] = []
+        for work in all_works(self.cfg):
+            for d in clip_dirs(work):
+                state = read_json(d / "clip.json", {})
+                if not state.get("error") or state.get("status") in ("rejected", "deleted") or not state.get("vod_url") or done(d / "source.mp4"):
+                    continue
+                if automatic:
+                    try:
+                        old = time.time() - (d / "clip.json").stat().st_mtime > 14 * 86400
+                    except OSError:
+                        old = True
+                    if old or int(state.get("auto_retries") or 0) >= self.AUTO_TRIES:
+                        continue
+                keys.append(f"{work.name}/{d.name}")
+        return keys
+
+    def retry_failed(self) -> int:
+        """Try again, without a press, the clips whose download failed. Returns how many were started.
+
+        Called a little after the program starts (so also right after an update) and after a Repair that ended well. Nothing
+        is started while another job runs, while something the program needs is missing, or before captions are set up; a
+        clip is tried at most twice this way, so a stream that has left the site is not asked for at every start."""
+        from .. import health
+        from ...core.work import read_json, update_clip
+
+        if self.running() or self.finishing or self.maint["running"]:
+            return 0
+        if health.captions_blocked(self.cfg) or any(i["state"] == "bad" for i in health.quick_checks(self.cfg) if i["id"] in ("ffmpeg", "TwitchDownloaderCLI")):
+            return 0
+        keys = self.failed_clips(automatic=True)[:40]
+        if not keys:
+            return 0
+        for key in keys:
+            path = self.cfg.data_dir / "work" / key.split("/")[0] / "clips" / key.split("/")[1] / "clip.json"
+            update_clip(path, {"auto_retries": int(read_json(path, {}).get("auto_retries") or 0) + 1})
+        log.info("%d clip(s) whose video could not be fetched are tried again by the program itself", len(keys))
+        self.start_redo({"keys": keys})
+        return len(keys)
+
+    def _retry_soon(self, seconds: float) -> None:
+        def go() -> None:
+            try:
+                self.retry_failed()
+            except Exception as e:  # never a reason for the program not to open; said, and the button on the page still works
+                log.error("the clips that failed could not be tried again by themselves: %s", e, exc_info=not isinstance(e, ValueError))
+
+        timer = threading.Timer(seconds, go)
+        timer.daemon = True
+        timer.start()
 
     def start_redo(self, raw: dict) -> dict:
         """Make again the drafts of clips that could not be made (the same as ``clipper redo``)."""

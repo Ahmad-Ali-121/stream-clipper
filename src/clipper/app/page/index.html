@@ -40,6 +40,8 @@
   </nav>
 
   <main>
+    <div id="updbar" hidden><span id="updtext"></span><button class="btn primary" id="b-updnow" data-yours onclick="updateNow()">Update now</button><button class="btn quiet" id="b-updlater" onclick="updLater()" title="Hide this until the program is started again">Later</button></div>
+    <div id="fixbar" hidden><span id="fixtext"></span><button class="btn primary" id="b-fixnow" data-yours onclick="fixNow()">Fix it now</button></div>
     <div id="errbox"><span id="errtext"></span> <button class="btn" id="b-restart" data-yours hidden onclick="restartNow()" style="margin-left:8px">Restart now</button><button class="x" title="Close this message" aria-label="Close this message" onclick="closeErr()">×</button></div>
 
 <!--[page: new.html]-->

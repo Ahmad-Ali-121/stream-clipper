@@ -153,7 +153,9 @@ def test_the_speech_model_is_only_loaded_when_it_is_on_this_computer(tmp_path, m
     (d / "model.bin").write_bytes(b"x")
     assert health.speech_model_there(cfg) is True
     code = "".join(f.read_text(encoding="utf-8") for f in sorted((SRC / "app" / "control").glob("*.py")))   # every file of the controls
-    assert code.count("speech=health.speech_model_there(") + code.count("health.full_check(cfg, speech=there)") == 2
+    # Since 2026-12-03 an update no longer loads the speech model at all before it restarts (health.after_update): the one
+    # place left that may load it from the Update button is the "nothing new" branch, and only when the model is here.
+    assert code.count("speech=health.speech_model_there(") == 1 and "health.full_check(cfg, speech=there)" not in code and "health.after_update(cfg)" in code
     assert 'saved.get("speech") and health.speech_model_there(self.cfg)' in code
 
 

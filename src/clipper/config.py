@@ -251,6 +251,13 @@ class WatchSettings:
 
 
 @dataclass
+class UpdateSettings:
+    """Taking new versions of the program."""
+
+    auto: bool = False  # true: when the program starts and a newer version is on GitHub, it updates by itself (and restarts). Off unless switched on.
+
+
+@dataclass
 class CleanupSettings:
     """Keeping the disk from filling up. Finished videos in the ready folder are never touched by any of this."""
 
@@ -274,6 +281,7 @@ class Config:
     voice: VoiceSettings = field(default_factory=VoiceSettings)
     brand: BrandSettings = field(default_factory=BrandSettings)
     cleanup: CleanupSettings = field(default_factory=CleanupSettings)
+    update: UpdateSettings = field(default_factory=UpdateSettings)
     # Per-streamer layout, keyed by lower-case channel name:
     #   channels: {lacy: {layout: split, facecam: [0.0, 0.0, 0.28, 0.28]}}
     channels: dict = field(default_factory=dict)
