@@ -4,9 +4,9 @@ from dataclasses import replace
 
 import pytest
 
-from clipper.captions import Overlay, Word, build_ass
+from clipper.video.captions import Overlay, Word, build_ass
 from clipper.config import load_config
-from clipper.control import Control, clean_look, clean_options
+from clipper.app.control import Control, clean_look, clean_options
 
 WORDS = [Word(0.0, 0.4, "no"), Word(0.4, 0.8, "way"), Word(0.8, 1.2, "bro")]
 
@@ -70,7 +70,7 @@ def test_a_caption_profile_is_saved_used_and_deleted(tmp_path, monkeypatch):
 
 
 def test_a_new_look_makes_older_drafts_stale():
-    from clipper.render import look_signature
+    from clipper.video.render import look_signature
 
     cfg = load_config()
     before = look_signature(cfg)

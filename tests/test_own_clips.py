@@ -36,21 +36,25 @@ def test_impossible_splits_say_why():
 
 
 def test_a_video_file_on_this_computer_is_a_source(tmp_path):
-    from clipper.sources import SourceError, parse_source
+    from clipper.core.sources import SourceError, parse_source
 
     f = tmp_path / "My Screen Recording (2).mp4"
     f.write_bytes(b"x")
     s = parse_source(f'"{f}"')  # pasted with the quotes Windows adds
     assert s.platform == "local" and s.url == str(f.resolve()) and s.key.startswith("local_My-Screen-Recording-2-")
     assert parse_source(str(f)).key == s.key  # the same file always gets the same folder
-    with pytest.raises(SourceError, match="video file"):
+    with pytest.raises(SourceError, match="There is no file at .*missing.mp4. Check the name and the folder"):   # said as a missing file, not as "cannot tell what it is"
         parse_source(str(tmp_path / "missing.mp4"))
+    with pytest.raises(SourceError, match="Paste the link of a stream or a video first"):
+        parse_source("   ")
+    with pytest.raises(SourceError, match='Cannot tell what "just some words" is'):
+        parse_source("just some words")
 
 
 def test_parts_are_labelled_on_the_video_and_in_the_title():
-    from clipper.captions import Overlay, build_ass
+    from clipper.video.captions import Overlay, build_ass
     from clipper.config import load_config
-    from clipper.post import build_caption
+    from clipper.posting.post import build_caption
 
     cfg = load_config()
     script = build_ass([], cfg.captions, [Overlay("Part 2", 0.0, 40.0, "Part"), Overlay("Part 3 next", 37.0, 40.0, "PartNext")])
@@ -62,7 +66,7 @@ def test_parts_are_labelled_on_the_video_and_in_the_title():
 
 
 def test_the_prompt_tells_claude_which_part_this_is():
-    from clipper import llm
+    from clipper.writing import llm
 
     p = llm.clip_prompt({"part": 1, "parts": 3, "trigger": "manual", "transcript": "hello", "start_s": 0, "end_s": 50}, [])
     assert "part 1 of 3" in p and "chosen by hand" in p and "Chat reaction" not in p
@@ -72,7 +76,7 @@ def test_the_prompt_tells_claude_which_part_this_is():
 
 def test_the_page_refuses_an_impossible_own_clip_before_starting(tmp_path):
     from clipper.config import load_config
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)

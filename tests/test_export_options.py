@@ -5,11 +5,13 @@ import time
 
 import pytest
 
-from clipper import pipeline, tools
+from clipper import pipeline
+
+from clipper.core import tools
 from clipper.config import load_config
-from clipper.post import export_clip, export_stem, safe_name
-from clipper.review import apply_edit, clip_view, videos_made
-from clipper.work import read_json, write_json
+from clipper.posting.post import export_clip, export_stem, safe_name
+from clipper.app.review import apply_edit, clip_view, videos_made
+from clipper.core.work import read_json, write_json
 
 
 def _clip(tmp_path, cid="0h01m00s", work="twitch_1", **more):
@@ -25,7 +27,7 @@ def _clip(tmp_path, cid="0h01m00s", work="twitch_1", **more):
 def test_a_title_becomes_a_file_name_windows_accepts_and_still_reads_the_same(tmp_path):
     """Ahmad, 2026-12-02: "video when exported should have name as same as title but the video's name is not title".
     The signs Windows refuses were being left out, which changed 29 of his 51 titles (mostly a lost question mark)."""
-    from clipper.post import LOOKALIKE
+    from clipper.posting.post import LOOKALIKE
 
     assert set(LOOKALIKE) == set('?:"/\\|*<>')                                          # every sign Windows refuses, and no other
     name = safe_name('He said "WHAT?" / 10:30 | <live> * \\')
@@ -91,7 +93,7 @@ def test_two_clips_with_one_title_both_stay_and_a_new_title_replaces_the_old_fil
 # ---- which versions ----
 
 def _finish(tmp_path, monkeypatch, ab=False, **kw):
-    from clipper import compose, render
+    from clipper.video import compose, render
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
@@ -113,8 +115,8 @@ def _finish(tmp_path, monkeypatch, ab=False, **kw):
 
     monkeypatch.setattr(render, "render_clip", fake_render)
     monkeypatch.setattr(compose, "explained", fake_explained)
-    monkeypatch.setattr(pipeline, "write_clip_copy", lambda d, state, cfg, force=False: state)
-    monkeypatch.setattr(pipeline, "_look_changed", lambda state, cfg: False)
+    monkeypatch.setattr(pipeline.finish, "write_clip_copy", lambda d, state, cfg, force=False: state)
+    monkeypatch.setattr(pipeline.finish, "_look_changed", lambda state, cfg: False)
     problems: list[str] = []
     results = pipeline.stage_finish(cfg, problems=problems, **kw)
     return sorted(v.name for v, _ in results), problems
@@ -193,7 +195,7 @@ def test_stop_after_this_video_leaves_the_rest_approved(tmp_path, monkeypatch):
 
 
 def test_stop_now_ends_the_clip_in_the_middle_without_calling_it_a_failure(tmp_path, monkeypatch):
-    from clipper import render
+    from clipper.video import render
 
     for cid in ("0h01m00s", "0h02m00s"):
         _ready_clip(tmp_path, cid, rank=int(cid[3]))
@@ -205,7 +207,7 @@ def test_stop_now_ends_the_clip_in_the_middle_without_calling_it_a_failure(tmp_p
         raise tools.Stopped()
 
     monkeypatch.setattr(render, "render_clip", stopped_render)
-    monkeypatch.setattr(pipeline, "write_clip_copy", lambda d, state, cfg, force=False: state)
+    monkeypatch.setattr(pipeline.finish, "write_clip_copy", lambda d, state, cfg, force=False: state)
     problems, left = [], []
     assert pipeline.stage_finish(cfg, problems=problems, left=left) == [] and not problems
     assert left == ["Title 0h01m00s", "Title 0h02m00s"]
@@ -239,7 +241,7 @@ def test_a_running_tool_is_ended_when_stop_is_pressed():
 
 
 def test_the_stop_buttons_of_the_page_reach_the_job(tmp_path):
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
@@ -291,7 +293,7 @@ def test_the_page_has_the_new_controls():
 # ---- how far it is ----
 
 def test_the_work_is_counted_before_it_starts_so_the_bar_moves_by_real_steps(tmp_path, monkeypatch):
-    from clipper import progress
+    from clipper.core import progress
 
     _ready_clip(tmp_path, "0h01m00s", rank=1, explainer=True)          # render A, render B, two explainers of two halves each
     done_one = _ready_clip(tmp_path, "0h02m00s", rank=2)
@@ -315,7 +317,7 @@ def test_the_plan_of_a_clip_is_only_what_is_missing(tmp_path, monkeypatch):
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
     cfg.render.ab_versions, cfg.render.opening = False, False
-    monkeypatch.setattr(pipeline, "_look_changed", lambda state, cfg: False)
+    monkeypatch.setattr(pipeline.finish, "_look_changed", lambda state, cfg: False)
     fresh, jobs = pipeline.plan_clip(d, read_json(d / "clip.json"), cfg, None)
     assert fresh and [(k, v) for k, v, *_ in jobs] == [("render", "a"), ("copy", "a")]
     (d / "final.mp4").write_bytes(b"v")

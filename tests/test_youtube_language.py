@@ -1,11 +1,11 @@
 import pytest
 
-from clipper import llm
-from clipper.captions import script_font
+from clipper.writing import llm
+from clipper.video.captions import script_font
 from clipper.config import load_config
-from clipper.render import credit_text
-from clipper.watch import channel_name
-from clipper.youtube import channel_spec, chat_line, is_youtube
+from clipper.video.render import credit_text
+from clipper.streams.watch import channel_name
+from clipper.streams.youtube import channel_spec, chat_line, is_youtube
 
 
 def test_what_counts_as_a_youtube_channel():
@@ -43,7 +43,7 @@ def test_urdu_and_hindi_letters_pick_a_font_that_has_them():
 
 
 def test_captions_use_that_font_and_are_not_upper_cased():
-    from clipper.captions import Word, build_ass
+    from clipper.video.captions import Word, build_ass
 
     cfg = load_config()
     script = build_ass([Word(0.0, 0.4, "भाई"), Word(0.5, 0.8, "ने")], cfg.captions)
@@ -53,7 +53,7 @@ def test_captions_use_that_font_and_are_not_upper_cased():
 
 
 def test_roman_captions_keep_one_word_per_word(monkeypatch):
-    from clipper import transcribe
+    from clipper.video import transcribe
 
     cfg = load_config()
     cfg.captions.script = "roman"
@@ -87,7 +87,7 @@ def test_credit_line_for_youtube_uses_the_handle():
 
 
 def test_fixed_rules_give_readable_roman_letters_without_claude():
-    from clipper.transcribe import roman_fallback
+    from clipper.video.transcribe import roman_fallback
 
     heard = "भाई क्या नहीं यार कमाल ज़िंदगी फ़ोन गया है".split()
     assert [roman_fallback(w) for w in heard] == ["bhai", "kya", "nahin", "yar", "kamal", "zindagi", "fon", "gaya", "hai"]
@@ -95,7 +95,7 @@ def test_fixed_rules_give_readable_roman_letters_without_claude():
 
 
 def test_urdu_wanted_in_roman_letters_is_heard_as_hindi():
-    from clipper.transcribe import speech_language
+    from clipper.video.transcribe import speech_language
 
     cfg = load_config()
     cfg.transcribe.language, cfg.captions.script = "ur", "roman"

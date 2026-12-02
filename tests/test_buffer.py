@@ -1,7 +1,7 @@
 import pytest
 
-from clipper.buffer import choose_pieces, parse_playlist
-from clipper.tools import ToolError
+from clipper.streams.buffer import choose_pieces, parse_playlist
+from clipper.core.tools import ToolError
 
 PLAYLIST = """#EXTM3U
 #EXT-X-TARGETDURATION:5
@@ -58,7 +58,7 @@ def test_choose_pieces_refuses_what_it_cannot_cover(have, start, end, says):
 def test_the_newer_kind_of_live_feed_keeps_its_header_piece(tmp_path):
     """Twitch sends some streams as fragmented MP4: every clip of such a stream failed with
     "trun track id unknown, no tfhd was found" because the header piece named once in the playlist was left out."""
-    from clipper import buffer
+    from clipper.streams import buffer
 
     text = "\n".join(["#EXTM3U", '#EXT-X-MAP:URI="init-0.mp4"', "#EXT-X-PROGRAM-DATE-TIME:2026-11-25T03:00:00Z", "#EXTINF:2.0,live", "1.mp4",
                       "#EXTINF:2.0,live", "2.mp4"])

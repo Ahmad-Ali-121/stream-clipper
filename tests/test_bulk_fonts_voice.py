@@ -8,12 +8,15 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import control, fonts, tts
-from clipper.captions import build_ass
+from clipper.app import control
+from clipper.video import fonts, tts
+from clipper.video.captions import build_ass
 from clipper.config import load_config
 
 PAGE = clipper.page_source()
-SERVER = (Path(clipper.__file__).parent / "review.py").read_text(encoding="utf-8")
+APP = Path(clipper.__file__).parent / "app"
+# the server: the file that reads each request's address, and the files that hold what is done for it
+SERVER = "".join(f.read_text(encoding="utf-8") for f in [APP / "review.py", *sorted((APP / "routes").glob("*.py"))])
 
 
 # ---------------- fonts ----------------
@@ -44,9 +47,9 @@ def test_the_renderer_is_shown_the_fonts_folder_wherever_subtitles_are_burned_in
     got = fonts.ass_filter("final.ass")
     assert got.startswith("ass=final.ass:fontsdir=") and "\\\\:" in got and "\\" not in got.split("fontsdir=")[1].replace("\\\\:", "")
     src = Path(clipper.__file__).parent
-    assert "ass_filter(stem + '.ass')" in (src / "render.py").read_text(encoding="utf-8")
-    assert (src / "compose.py").read_text(encoding="utf-8").count("{_ass(ass_name)}") == 2
-    assert 'ass_filter("cover.ass")' in (src / "thumbs.py").read_text(encoding="utf-8")
+    assert "ass_filter(stem + '.ass')" in (src / "video" / "render.py").read_text(encoding="utf-8")
+    assert (src / "video" / "compose.py").read_text(encoding="utf-8").count("{_ass(ass_name)}") == 2
+    assert 'ass_filter("cover.ass")' in (src / "video" / "thumbs.py").read_text(encoding="utf-8")
     monkeypatch.setattr(fonts, "bundled", lambda: ())
     assert fonts.ass_filter("final.ass") == "ass=final.ass"          # a copy without the folder still renders, with Windows' fonts
     for piece in ('re.fullmatch(r"/fonts/([A-Za-z0-9_.\\-]+\\.ttf)"', 'not in {f["file"] for f in fonts.bundled()}'):
@@ -167,7 +170,7 @@ def test_choosing_elevenlabs_takes_its_best_model_and_is_refused_without_a_worki
     cfg.voice.backend, cfg.voice.elevenlabs_model = "kokoro", "eleven_turbo_v2_5"   # whatever this computer's own settings say
     c = control.Control(cfg)
     saved = []
-    monkeypatch.setattr(control, "save_local", lambda values, folder=None: saved.append(values))
+    monkeypatch.setattr(control.voice, "save_local", lambda values, folder=None: saved.append(values))
     monkeypatch.setattr(c, "reload", lambda: cfg)
     monkeypatch.setattr(c, "status", lambda: {"voice": c.voice_status()})
     monkeypatch.setattr(tts, "elevenlabs_key", lambda: "sk_test")

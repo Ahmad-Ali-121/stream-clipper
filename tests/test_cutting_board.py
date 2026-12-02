@@ -3,7 +3,7 @@ import json
 import pytest
 
 from clipper.config import load_config
-from clipper.render import framing, layout_filter
+from clipper.video.render import framing, layout_filter
 
 
 def _cfg(tmp_path):
@@ -43,7 +43,7 @@ def test_the_page_gets_boxes_in_the_shape_they_are_shown_in():
 
 
 def test_boxes_are_saved_on_a_clip_and_make_its_renders_stale(tmp_path):
-    from clipper.review import apply_edit
+    from clipper.app.review import apply_edit
 
     d = tmp_path / "clips" / "0h00m10s"
     d.mkdir(parents=True)
@@ -62,7 +62,7 @@ def test_boxes_are_saved_on_a_clip_and_make_its_renders_stale(tmp_path):
 
 
 def test_boxes_saved_for_a_streamer_are_used_on_their_next_clips(tmp_path):
-    from clipper.layout import auto_layout, save_framing, saved_framing
+    from clipper.video.layout import auto_layout, save_framing, saved_framing
 
     cfg = _cfg(tmp_path)
     save_framing("Lacy", {"layout": "split", "facecam": [0.7, 0.0, 0.3, 0.3], "game": [0.0, 0.0, 0.5, 1.0], "source": [1920, 1080]}, cfg)
@@ -90,7 +90,7 @@ def test_pieces_marked_on_the_cutting_board_are_checked():
 
 
 def test_a_part_for_the_cutting_board_is_refused_when_it_cannot_work(tmp_path):
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     cfg = _cfg(tmp_path)
     f = tmp_path / "rec.mp4"
@@ -109,7 +109,7 @@ def test_a_part_for_the_cutting_board_is_refused_when_it_cannot_work(tmp_path):
 
 
 def test_downloaded_parts_are_listed_for_the_cutting_board(tmp_path):
-    from clipper.review import list_ranges
+    from clipper.app.review import list_ranges
 
     cfg = _cfg(tmp_path)
     d = tmp_path / "work" / "youtube_abc" / "ranges" / "0h05m10s-0h06m40s"
@@ -127,7 +127,7 @@ def test_downloaded_parts_are_listed_for_the_cutting_board(tmp_path):
 def test_a_clip_whose_file_is_in_use_says_so_instead_of_crashing(tmp_path, monkeypatch):
     from pathlib import Path
 
-    from clipper.review import ClipInUse, delete_clip
+    from clipper.app.review import ClipInUse, delete_clip
 
     d = tmp_path / "clips" / "0h00m10s"
     d.mkdir(parents=True)
@@ -155,7 +155,7 @@ def test_a_clip_whose_file_is_in_use_says_so_instead_of_crashing(tmp_path, monke
 def test_every_layout_gives_a_full_size_picture():
     from dataclasses import replace
 
-    from clipper.render import LAYOUTS
+    from clipper.video.render import LAYOUTS
 
     r = replace(load_config().render, facecam=[0.7, 0.05, 0.25, 0.3], game=[])
     for name in LAYOUTS:

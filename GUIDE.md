@@ -71,6 +71,8 @@ The clipper works with none of these. A key is a long password that a paid servi
 | `ELEVENLABS_API_KEY` | A more natural narrator voice. After saving the key, choose ElevenLabs on the Settings page under **Narrator voice** | Starter plan $6 a month | elevenlabs.io |
 | `GROQ_API_KEY` | Faster transcription (set `transcribe.backend: groq`) | About $0.04 per hour of audio | console.groq.com |
 
+**Switching AI off or on.** Under **Settings**, **AI for titles and ratings**, the switch **Use AI for titles and ratings** turns Claude off or on. Off, Claude is never asked: the program writes plain text itself (a general title, no description), which you can type over on each clip.
+
 **Claude without an API key.** If you pay for a Claude plan (Pro or Max), the clipper can use it instead of an API key:
 
 1. Open **Set up** in the menu, go to the **Claude** step, press **Install Claude Code**, then **Sign in to Claude** and sign in with your own account in the window and browser that open. (By hand instead: install Claude Code from https://claude.com/claude-code, open a terminal and run `claude auth login`.)
@@ -85,6 +87,8 @@ Every paid call is written to `D:\clipper-data\usage.jsonl` with its cost, so yo
 All commands are typed in a terminal opened in the program's folder (the one that holds `Stream-Clipper.cmd`).
 
 ### The easy way: everything from the page
+
+**New here?** The first page, **New clips**, opens with a box called **How Stream Clipper works**: four steps (find moments, review, make videos, post them yourself). Press **Got it, hide this** when you no longer need it; the link **How it works** beside the page's name brings it back.
 
 ```powershell
 uv run clipper review
@@ -230,6 +234,8 @@ Keep the terminal open while you use the page. The steps below do the same thing
 
 Use this when you already know which part you want, or the video has no chat. Open **New clips** and choose the **Pick the part myself** tab.
 
+If a clip of yours already starts at the same second and you have approved it, edited it, rejected it or made its videos, it is kept, and the new piece is made beside it as a second clip. Only a draft of your own that you have not touched yet is replaced by the new piece. Minutes and seconds go from 0 to 59: the page says so beside the time boxes if a number is too high.
+
 1. **The video.** Paste a YouTube or Twitch video link, or press **Choose a file from this PC** for a screen recording or any video file. (You can also paste a file's full path.)
 2. **Start and end.** Type hours, minutes and seconds for each. Tick **Until the end of the video** to go to the end.
 3. **One clip or parts.** Leave it on *One clip*, or choose:
@@ -360,7 +366,7 @@ On **My clips**, press **Select several**. Every tile gets a tick box; press a c
 - **Approve**, **Reject**, **Back to review**.
 - **More to do with them…**, then **Do it**: move to Pending; **Picture: show the whole picture** or **Picture: automatic**; make or do not make **version B**; make or do not make the **explainer version**; **Delete (to the bin)**.
 
-Deleting, and changing the picture (each draft is made again, up to a minute per clip), ask first. While it works the bar counts the clips, and **Stop after this one** ends it early. At the end it says how many were done and, if some could not be, the first reason. Clips that leave the list (approved, rejected, deleted) are unticked. **Done** leaves selecting; nothing else changes. Everything a single clip's own buttons refuse is refused here too, and the help assistant may not press these buttons for you.
+Deleting, and changing the picture (each draft is made again, up to a minute per clip), ask first. While it works the bar counts the clips, and **Stop after this one** ends it early. At the end it says how many were done and, if some could not be, the first reason. Clips that leave the list (approved, rejected, deleted) are unticked. **Finish selecting** leaves selecting; nothing else changes. Everything a single clip's own buttons refuse is refused here too, and the help assistant may not press these buttons for you.
 
 ### Caption movement and your own caption style
 
@@ -601,6 +607,12 @@ The narration lines are written by Claude when the Anthropic key is set. Without
 | A caption font looks different in the finished video than expected | Look at the Preview on Look and branding: it is drawn by the same engine as the videos. A font typed by name must be installed on this computer; the 20 in the Font list always work |
 | Captions miss words | Normal on very noisy moments. The larger model is already the default; if you chose **Fast** under Settings, Language, switch back to **Best** |
 | "The narrator is set to speak Hindi, and reads Hindi letters ... only" (or the same for Urdu or English) on a clip's explainer | The narrator's line of that clip is written in other letters than the narrator reads. Open the clip, Versions, and rewrite **What the narrator says** in that language (or press **Write again with AI**), or change **What the narrator speaks** under Settings, Narrator voice |
+| "There is no file at ..." | The video file you typed is not at that place. Check the name and the folder, or press **Choose a file from this PC** |
+| "The end time you chose is after the end of the video" | Lower the end time, or tick **Until the end of the video**, then press the button again |
+| "AI is switched off" | Open **Settings**, and under **AI for titles and ratings** switch on **Use AI for titles and ratings** |
+| "This clip could not be read just now" on a tile | Nothing is lost. A file of that clip was busy for a moment; the page tries again every few seconds. If it stays for more than a minute, restart the program |
+| "The record of what you posted (tracker.json) was damaged" | The program kept the damaged file under another name and put back the copy from before the latest change. Check on **Posted and earnings** that your newest post is there, and add it again if it is not |
+| A red message stays at the bottom of the page | Error messages stay until you close them with the × or open another page, so that you have time to read them |
 | A clip I deleted | It is in the bin for 7 days: My clips, **Bin**, **Bring back** |
 | "The copy that is here could not be brought up to date" in the installer's log | Not an error: the install carried on with the copy you had. It says why. To get the newest version, run the installer again and choose a new, empty program folder (keep the same clips folder) |
 | Too many clips with nothing in them in mode B, C or D | Raise `audio_level` or `video_level` under `watch:` in `config.yaml` |

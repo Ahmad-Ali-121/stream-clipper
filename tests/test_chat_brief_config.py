@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from clipper.brief import Brief, ClipInfo, check_clip, load_brief, passes, source_allowed
-from clipper.chat import ChatFormatError, parse_chat
+from clipper.posting.brief import Brief, ClipInfo, check_clip, load_brief, passes, source_allowed
+from clipper.streams.chat import ChatFormatError, parse_chat
 from clipper.cli import main
 from clipper.config import ConfigError, load_config
 

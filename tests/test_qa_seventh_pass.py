@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 
 import clipper
-from clipper import plain, review
+from clipper.app import review
+from clipper.core import plain
 from clipper.config import load_config
 
 PAGE = clipper.page_source()
@@ -50,11 +51,13 @@ def test_two_requests_for_more_of_the_same_clip_do_not_run_together(tmp_path, mo
 
     import pytest
 
-    from clipper import pipeline, transcribe
+    from clipper import pipeline
+
+    from clipper.video import transcribe
 
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path)
-    monkeypatch.setattr(pipeline, "free_gb", lambda p: 50.0)
+    monkeypatch.setattr(pipeline.more_seconds, "free_gb", lambda p: 50.0)
     inside, go_on, second = threading.Event(), threading.Event(), {}
 
     def slow_fetch(source, a, b, out, cfg_):
@@ -63,10 +66,10 @@ def test_two_requests_for_more_of_the_same_clip_do_not_run_together(tmp_path, mo
         Path(out).write_bytes(b"longer video")
         return out
 
-    monkeypatch.setattr(pipeline, "fetch_range", slow_fetch)
-    monkeypatch.setattr(pipeline, "probe", lambda f, c: {"duration_s": 65.0, "width": 1920, "height": 1080, "fps": 30})
+    monkeypatch.setattr(pipeline.more_seconds, "fetch_range", slow_fetch)
+    monkeypatch.setattr(pipeline.more_seconds, "probe", lambda f, c: {"duration_s": 65.0, "width": 1920, "height": 1080, "fps": 30})
     monkeypatch.setattr(transcribe, "transcribe_file", lambda f, c: [])
-    monkeypatch.setattr("clipper.fetch.ensure_sound", lambda f, c: True)
+    monkeypatch.setattr("clipper.streams.fetch.ensure_sound", lambda f, c: True)
     first = threading.Thread(target=lambda: second.update(first=pipeline.widen_clip(d, cfg, before=15)))
     first.start()
     assert inside.wait(10)
@@ -102,14 +105,14 @@ def test_version_b_ticked_on_a_finished_clip_is_still_to_be_made(tmp_path):
 
 
 def test_automatic_under_the_player_keeps_the_boxes_remembered_for_the_streamer(tmp_path, monkeypatch):
-    from clipper import layout
+    from clipper.video import layout
 
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path, layout="blur", game=[0, 0, 1, 1])
     forgot = []
     monkeypatch.setattr(layout, "save_framing", lambda channel, state, c: forgot.append((channel, state)))
     monkeypatch.setattr(layout, "auto_layout", lambda dd, state, c: {**state, "layout": "crop", "layout_reason": "no steady face found"})
-    monkeypatch.setattr("clipper.render.render_clip", lambda dd, c, **k: None)
+    monkeypatch.setattr("clipper.video.render.render_clip", lambda dd, c, **k: None)
     review.set_framing(d, {"auto": True, "keep": True}, cfg)         # the one-click button: this clip only
     assert forgot == []
     review.set_framing(d, {"auto": True}, cfg)                       # "Back to automatic" in the box editor: as before
@@ -125,7 +128,7 @@ def test_the_preview_says_its_error_in_words_and_follows_a_new_logo():
 
 def test_names_the_wording_pass_missed():
     assert "Trim and framing" not in PAGE and ">Branding <small>" not in PAGE
-    src = (Path(clipper.__file__).parent / "plain.py").read_text(encoding="utf-8")
+    src = (Path(clipper.__file__).parent / "core" / "plain.py").read_text(encoding="utf-8")
     assert "Trim and framing" not in src and "Start, end and picture" in src
     got = plain.explain("the free AI is installed but not answering")
     assert got["known"] is True, got                                  # the reworded message is still explained in plain words
@@ -145,7 +148,7 @@ def _model(cfg, folder):
 
 
 def test_the_speech_model_is_found_by_its_real_folder_not_by_how_a_name_ends(tmp_path):
-    from clipper import health
+    from clipper.app import health
 
     cfg = _cfg(tmp_path)
     _model(cfg, "models--Systran--faster-distil-whisper-large-v3")
@@ -162,7 +165,9 @@ def test_the_speech_model_is_found_by_its_real_folder_not_by_how_a_name_ends(tmp
 def test_reading_a_whole_stream_from_the_page_uses_a_model_that_is_there(tmp_path, monkeypatch):
     """On a processor the whole stream is read with the model "small". From the page that one is never downloaded
     (the Set up button fetches the usual model), so the run failed late with advice that could not help."""
-    from clipper import health, hw, streamread
+    from clipper.app import health
+    from clipper.core import hw
+    from clipper.finding import streamread
 
     cfg = _cfg(tmp_path)
     cfg.transcribe.backend, cfg.ai.speech_model = "local", "auto"
@@ -188,22 +193,23 @@ def test_a_word_cut_in_half_at_the_old_edge_is_whole_after_adding_seconds():
 
 
 def test_adding_seconds_keeps_what_the_clip_text_is_written_from_and_the_finished_videos(tmp_path, monkeypatch):
-    from clipper import pipeline, transcribe
+    from clipper import pipeline
+    from clipper.video import transcribe
 
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path, transcript="the clip itself")
     (d / "words.json").write_text(json.dumps([{"start": 12.0, "end": 12.5, "word": "inside"}]), encoding="utf-8")
-    monkeypatch.setattr(pipeline, "free_gb", lambda p: 50.0)
-    monkeypatch.setattr(pipeline, "fetch_range", lambda source, a, b, out, c: Path(out).write_bytes(b"longer"))
-    monkeypatch.setattr(pipeline, "probe", lambda f, c: {"duration_s": 110.0, "width": 1920, "height": 1080, "fps": 30})
+    monkeypatch.setattr(pipeline.more_seconds, "free_gb", lambda p: 50.0)
+    monkeypatch.setattr(pipeline.more_seconds, "fetch_range", lambda source, a, b, out, c: Path(out).write_bytes(b"longer"))
+    monkeypatch.setattr(pipeline.more_seconds, "probe", lambda f, c: {"duration_s": 110.0, "width": 1920, "height": 1080, "fps": 30})
     monkeypatch.setattr(transcribe, "transcribe_file", lambda f, c: [{"start": 2.0, "end": 2.4, "word": "long-before"}, {"start": 100.0, "end": 100.4, "word": "long-after"}])
-    monkeypatch.setattr("clipper.fetch.ensure_sound", lambda f, c: True)
+    monkeypatch.setattr("clipper.streams.fetch.ensure_sound", lambda f, c: True)
     state = pipeline.widen_clip(d, cfg, before=30, after=30)
     assert state["transcript"] == "inside"                                   # not "long-before inside long-after"
     assert state["fetch_end_s"] == 670.0 and isinstance(state["fetch_end_s"], float) and len(str(state["fetch_end_s"])) <= 7
     # the request from the page no longer throws the draft and finished videos away: the clip's start and end did not move
-    src = (Path(clipper.__file__).parent / "review.py").read_text(encoding="utf-8")
-    handler = src[src.index('/widen", self.path)'):src.index('/framing", self.path)')]
+    src = (Path(clipper.__file__).parent / "app" / "routes" / "clips.py").read_text(encoding="utf-8")
+    handler = src[src.index("def post_widen(self,"):src.index("def post_framing(self,")]
     assert "RENDERS" not in handler and "render_clip(d, use)" not in handler
     # a clip whose draft is still being made is not touched
     (d / "words.json").unlink()
@@ -217,7 +223,7 @@ def test_the_preview_takes_a_clip_that_is_free_and_keeps_each_look_apart(tmp_pat
     import os
     import time
 
-    from clipper import render
+    from clipper.video import render
 
     cfg = _cfg(tmp_path)
     d1 = _clip(tmp_path, title="Being made")
@@ -238,12 +244,12 @@ def test_the_preview_takes_a_clip_that_is_free_and_keeps_each_look_apart(tmp_pat
             (out / f"{n}.jpg").write_bytes(b"jpg")
         return {}
 
-    monkeypatch.setattr("clipper.render.preview_stills", fake)
+    monkeypatch.setattr("clipper.video.render.preview_stills", fake)
     got = review.look_preview([d1.parent.parent], cfg)
     assert got["title"] == "Free" and asked == [("0h10m00s", False), ("0h20m00s", False)]   # never waits for a render
     folder = Path(cfg.data_dir) / "tmp" / "look-preview" / got["v"]
     assert (folder / "open.jpg").exists()                                    # each look has its own pictures
-    src = (Path(clipper.__file__).parent / "review.py").read_text(encoding="utf-8")
+    src = (Path(clipper.__file__).parent / "app" / "routes" / "files.py").read_text(encoding="utf-8")
     assert 'v = re.search(r"[?&]v=([0-9a-f]{16})(&|$)", self.path)' in src
     cfg.brand.outro_seconds = 10
     assert render.preview_seconds(cfg) == 16.0 and render.preview_seconds(_cfg(tmp_path / "x")) >= 14.0   # long enough for the closing text

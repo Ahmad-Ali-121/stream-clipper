@@ -5,10 +5,14 @@ import threading
 
 import pytest
 
-from clipper import pipeline, thumbs, tools
+from clipper import pipeline
+
+from clipper.core import tools
+
+from clipper.video import thumbs
 from clipper.config import load_config
-from clipper.review import apply_edit
-from clipper.work import read_json, save_clip, write_json
+from clipper.app.review import apply_edit
+from clipper.core.work import read_json, save_clip, write_json
 
 
 def _cfg(tmp_path, mode="off", ab=False):
@@ -31,7 +35,7 @@ def _clip(tmp_path, cid="0h01m00s", **more):
 
 @pytest.fixture
 def quiet(monkeypatch):
-    from clipper import compose, render
+    from clipper.video import compose, render
 
     def fake_render(d, cfg, force=False, out_name="final.mp4", variant="a"):
         (d / out_name).write_bytes(b"v")
@@ -39,8 +43,8 @@ def quiet(monkeypatch):
 
     monkeypatch.setattr(render, "render_clip", fake_render)
     monkeypatch.setattr(compose, "explained", lambda d, cfg, force=False, variant="a", on_step=None: d / "explained.mp4")
-    monkeypatch.setattr(pipeline, "write_clip_copy", lambda d, state, cfg, force=False: state)
-    monkeypatch.setattr(pipeline, "_look_changed", lambda state, cfg: False)
+    monkeypatch.setattr(pipeline.finish, "write_clip_copy", lambda d, state, cfg, force=False: state)
+    monkeypatch.setattr(pipeline.finish, "_look_changed", lambda state, cfg: False)
 
 
 def test_chatgpt_is_never_run_for_a_clip_that_was_made_before(tmp_path, quiet):
@@ -186,7 +190,7 @@ def test_a_codex_that_never_ends_still_gives_its_picture(tmp_path, monkeypatch):
 
 def test_the_green_button_leaves_done_clips_alone(tmp_path, quiet):
     """Reported by a tester: clips under Done were made again by "Make videos". They are not; their own button does it."""
-    from clipper.review import videos_made
+    from clipper.app.review import videos_made
 
     d = _clip(tmp_path)
     cfg = _cfg(tmp_path)
@@ -200,8 +204,8 @@ def test_the_green_button_leaves_done_clips_alone(tmp_path, quiet):
 
 
 def test_a_clip_stopped_half_way_is_not_done(tmp_path, quiet, monkeypatch):
-    from clipper import post
-    from clipper.review import videos_made
+    from clipper.posting import post
+    from clipper.app.review import videos_made
 
     d = _clip(tmp_path, title_b="Other title")
     cfg = _cfg(tmp_path, ab=True)

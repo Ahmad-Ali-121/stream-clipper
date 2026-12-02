@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 import clipper
-from clipper.review import page_html
+from clipper.app.review import page_html
 
 PAGE = clipper.page_source()
 BODY = PAGE[PAGE.index("<body>"):PAGE.index("<script>")]

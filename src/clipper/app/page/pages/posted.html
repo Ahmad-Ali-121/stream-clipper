@@ -1,0 +1,15 @@
+    <section class="page panelonly" id="view-track" hidden>
+      <div class="pagehead"><h1>Posted and earnings</h1></div>
+      <div class="mainhead"><h2></h2>
+        <div class="filters"><button class="chipbtn" id="b-views" onclick="refreshViews()">Refresh views</button><a class="chipbtn" href="/api/tracker.csv" style="text-decoration:none">Download as a spreadsheet</a></div></div>
+      <p class="keys">After you post a clip by hand, open that clip with Edit and use its Posted tab. View counts can be read automatically from public links. What you were paid, and which posts a campaign rejected, you type in yourself.</p>
+      <div class="totals" id="t-totals"></div>
+      <div class="card twrap"><table class="ttable"><thead><tr><th>Clip</th><th>Version</th><th>Campaign</th><th>Platform</th><th>Link</th><th>Status</th><th>Views</th><th>Paid ($)</th><th>Rejection reason or note</th><th></th></tr></thead><tbody id="t-rows"></tbody></table></div>
+      <div class="empty" id="t-empty" hidden><b>Nothing listed here yet.</b>Make a clip's videos, post one by hand, then open the clip with Edit and use its Posted tab.</div>
+      <h2 class="sect">Campaign <small>a paid clipping job; every clip is checked against its rules</small></h2>
+      <div class="card narrow"><div class="body">
+        <label class="f" for="o-camp">Campaign (checks every clip against its rules)</label>
+        <select id="o-camp" onchange="saveOpts()"></select>
+        <p class="help" id="camp-rules" style="margin:6px 0 0"></p>
+      </div></div>
+    </section>

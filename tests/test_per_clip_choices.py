@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import pipeline, review, thumbs
+from clipper import pipeline
+from clipper.app import review
+from clipper.video import thumbs
 from clipper.config import load_config
 
 PAGE = clipper.page_source()
@@ -42,7 +44,7 @@ def test_each_clip_decides_whether_it_gets_a_version_b(tmp_path):
     cfg.render.ab_versions = False
     assert pipeline.wants_ab({}, cfg) is False and pipeline.wants_ab({"ab": True}, cfg) is True
     # the makers of the videos ask the clip, not the general setting
-    src = (Path(clipper.__file__).parent / "pipeline.py").read_text(encoding="utf-8")
+    src = "".join(f.read_text(encoding="utf-8") for f in sorted((Path(clipper.__file__).parent / "pipeline").glob("*.py")))   # every stage's file
     assert src.count("cfg.render.ab_versions") == 1 and src.count("wants_ab(") >= 5
 
 
@@ -54,7 +56,7 @@ def test_the_choice_is_saved_with_the_clip_and_shown_on_its_card(tmp_path):
     assert state["ab"] is False and state["cover_avoid"] == "no blood, no red arrows"
     seen = review.clip_view(d, cfg=cfg)
     assert seen["ab"] is False and seen["cover_avoid"] == "no blood, no red arrows"
-    for piece in ('name="ab"', "Make a version B too", "ab:g('ab').checked", "ab:c.ab!==false", "A and B versions are chosen on each clip now"):
+    for piece in ('name="ab"', "Make a version B too", "ab:g('ab').checked", "ab:c.ab!==false", "A and B versions are chosen on each clip."):
         assert piece in PAGE, piece
     assert 'id="o-ab"' not in PAGE and "ab_versions:$(" not in PAGE     # no longer one switch for every clip
 
@@ -91,7 +93,7 @@ def test_captions_already_there_are_kept_when_the_video_gets_longer():
 
 
 def test_more_seconds_are_fetched_and_only_then_put_in_place(tmp_path, monkeypatch):
-    from clipper import transcribe
+    from clipper.video import transcribe
 
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path)
@@ -104,11 +106,11 @@ def test_more_seconds_are_fetched_and_only_then_put_in_place(tmp_path, monkeypat
         Path(out).write_bytes(b"new, longer video")
         return out
 
-    monkeypatch.setattr(pipeline, "fetch_range", fake_fetch)
-    monkeypatch.setattr(pipeline, "probe", lambda f, c: {"duration_s": 80.0, "width": 1920, "height": 1080, "fps": 30})
-    monkeypatch.setattr(pipeline, "free_gb", lambda p: 50.0)
+    monkeypatch.setattr(pipeline.more_seconds, "fetch_range", fake_fetch)
+    monkeypatch.setattr(pipeline.more_seconds, "probe", lambda f, c: {"duration_s": 80.0, "width": 1920, "height": 1080, "fps": 30})
+    monkeypatch.setattr(pipeline.more_seconds, "free_gb", lambda p: 50.0)
     monkeypatch.setattr(transcribe, "transcribe_file", lambda f, c: [{"start": 3.0, "end": 3.4, "word": "earlier"}, {"start": 70.0, "end": 70.4, "word": "later"}])
-    monkeypatch.setattr("clipper.fetch.ensure_sound", lambda f, c: True)
+    monkeypatch.setattr("clipper.streams.fetch.ensure_sound", lambda f, c: True)
 
     state = pipeline.widen_clip(d, cfg, before=15, after=15)
     assert asked == [("twitch", 575.0, 655.0)]
@@ -120,17 +122,17 @@ def test_more_seconds_are_fetched_and_only_then_put_in_place(tmp_path, monkeypat
 
 
 def test_a_failed_fetch_leaves_the_clip_as_it_was(tmp_path, monkeypatch):
-    from clipper.tools import ToolError
+    from clipper.core.tools import ToolError
 
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path)
-    monkeypatch.setattr(pipeline, "free_gb", lambda p: 50.0)
+    monkeypatch.setattr(pipeline.more_seconds, "free_gb", lambda p: 50.0)
 
     def broken(source, a, b, out, cfg_):
         Path(out).write_bytes(b"half")
         raise ToolError("the internet dropped")
 
-    monkeypatch.setattr(pipeline, "fetch_range", broken)
+    monkeypatch.setattr(pipeline.more_seconds, "fetch_range", broken)
     with pytest.raises(ToolError, match="the internet dropped"):
         pipeline.widen_clip(d, cfg, before=15)
     assert (d / "source.mp4").read_bytes() == b"old video" and not (d / "source.wide.mp4").exists()
@@ -140,7 +142,7 @@ def test_a_failed_fetch_leaves_the_clip_as_it_was(tmp_path, monkeypatch):
 def test_adding_seconds_says_plainly_when_it_cannot(tmp_path, monkeypatch):
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path)
-    monkeypatch.setattr(pipeline, "free_gb", lambda p: 50.0)
+    monkeypatch.setattr(pipeline.more_seconds, "free_gb", lambda p: 50.0)
     with pytest.raises(ValueError, match="how many seconds to add"):
         pipeline.widen_clip(d, cfg)
     with pytest.raises(ValueError, match="at most 120 seconds"):
@@ -161,7 +163,7 @@ def test_adding_seconds_says_plainly_when_it_cannot(tmp_path, monkeypatch):
     for piece in ("async function widen(key,before,after,btn){", "/widen',{before:before,after:after}", "Add 15 s before", "Add 30 s on both sides",
                   "v.removeAttribute('src');v.load()}"):
         assert piece in PAGE, piece
-    assert '/widen", self.path)' in (Path(clipper.__file__).parent / "review.py").read_text(encoding="utf-8")
+    assert '/widen", self.path)' in (Path(clipper.__file__).parent / "app" / "review.py").read_text(encoding="utf-8")
 
 
 # ---------------- the whole picture, in one click ----------------
@@ -178,7 +180,7 @@ def test_setting_the_whole_picture_is_accepted_by_the_program(tmp_path, monkeypa
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path)
     made = []
-    monkeypatch.setattr("clipper.render.render_clip", lambda dd, c, **k: made.append(dd.name))
+    monkeypatch.setattr("clipper.video.render.render_clip", lambda dd, c, **k: made.append(dd.name))
     out = review.set_framing(d, {"layout": "blur", "game": [0, 0, 1, 1]}, cfg)
     state = json.loads((d / "clip.json").read_text(encoding="utf-8"))
     assert state["layout"] == "blur" and state["layout_auto"] is False and made == [d.name] and out["others"] == []
@@ -190,8 +192,8 @@ def test_the_look_page_has_a_preview_that_follows_every_change(tmp_path):
     for piece in ('id="lk-phone"', 'id="lk-img"', 'id="lk-tabs"', 'id="lk-note"', 'id="lk-other"', "async function lookDraw(){", "fetch('/api/look/preview?n='+LK.n)",
                   "if(curPage==='look')lookSoon();return true}", "if(p==='look')lookSoon();", "function lookShow(w){", ".lookprev{position:sticky"):
         assert piece in PAGE, piece
-    src = (Path(clipper.__file__).parent / "render.py").read_text(encoding="utf-8")
-    still = src[src.index("    if still:\n        # The picture is complete here"):src.index("    from .fetch import ensure_sound\n\n    ensure_sound(clip_dir")]
+    src = (Path(clipper.__file__).parent / "video" / "render.py").read_text(encoding="utf-8")
+    still = src[src.index("    if still:\n        # The picture is complete here"):src.index("    from ..streams.fetch import ensure_sound\n\n    ensure_sound(clip_dir")]
     assert "select=" in still and "os.replace(f, target)" in still and "update_clip" not in still   # frames only; the clip's record is not touched
     with pytest.raises(ValueError, match="There is no clip to show yet"):
         review.look_preview([tmp_path / "work" / "nothing"], _cfg(tmp_path))
@@ -210,7 +212,7 @@ def test_the_preview_is_made_once_per_look(tmp_path, monkeypatch):
             (out / f"{n}.jpg").write_bytes(b"jpg")
         return {}
 
-    monkeypatch.setattr("clipper.render.preview_stills", fake)
+    monkeypatch.setattr("clipper.video.render.preview_stills", fake)
     first = review.look_preview([d.parent.parent], cfg)
     again = review.look_preview([d.parent.parent], cfg)
     assert calls == [d.name] and first["v"] == again["v"] and first["title"] == "A title" and first["of"] == 1

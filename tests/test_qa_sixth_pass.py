@@ -11,7 +11,10 @@ from types import SimpleNamespace
 import pytest
 
 import clipper
-from clipper import cli, health, plain, setupguide, thumbs
+from clipper import cli
+from clipper.app import health, setupguide
+from clipper.core import plain
+from clipper.video import thumbs
 from clipper.config import Config, ConfigError, load_config
 
 SRC = Path(clipper.__file__).parent
@@ -133,7 +136,7 @@ def test_what_codex_says_about_the_account_is_never_kept(monkeypatch):
 
 
 def test_the_speech_model_is_only_loaded_when_it_is_on_this_computer(tmp_path, monkeypatch):
-    from clipper import hw
+    from clipper.core import hw
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)
@@ -149,13 +152,13 @@ def test_the_speech_model_is_only_loaded_when_it_is_on_this_computer(tmp_path, m
     assert health.speech_model_there(cfg) is False           # a folder without the model file is a download that never finished
     (d / "model.bin").write_bytes(b"x")
     assert health.speech_model_there(cfg) is True
-    code = (SRC / "control.py").read_text(encoding="utf-8")
+    code = "".join(f.read_text(encoding="utf-8") for f in sorted((SRC / "app" / "control").glob("*.py")))   # every file of the controls
     assert code.count("speech=health.speech_model_there(") + code.count("health.full_check(cfg, speech=there)") == 2
     assert 'saved.get("speech") and health.speech_model_there(self.cfg)' in code
 
 
 def test_an_installer_that_waits_for_ever_is_ended_and_said():
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     said = []
     t0 = time.monotonic()
@@ -170,7 +173,7 @@ def test_an_installer_that_waits_for_ever_is_ended_and_said():
 # ---------------------------------------------------------------- the live watch
 
 def _watched(tmp_path, cfg, began_ago=1030, first=1000.0, pieces=12):
-    from clipper import buffer
+    from clipper.streams import buffer
 
     held = buffer.LiveBuffer("chan", tmp_path / "buffer", 0.0, cfg)
     held.pieces = [{"t": first + 2 * i, "d": 2.0, "file": "x", "init": ""} for i in range(pieces)]
@@ -179,8 +182,8 @@ def _watched(tmp_path, cfg, began_ago=1030, first=1000.0, pieces=12):
 
 
 def test_two_requests_that_reach_back_to_the_same_second_get_a_clip_each(tmp_path):
-    from clipper.watch import asked_moment
-    from clipper.work import clip_id
+    from clipper.streams.watch import asked_moment
+    from clipper.core.work import clip_id
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)
@@ -196,7 +199,7 @@ def test_two_requests_that_reach_back_to_the_same_second_get_a_clip_each(tmp_pat
 
 
 def test_a_request_longer_than_the_copy_keeps_is_shortened_and_said(tmp_path, caplog):
-    from clipper.watch import asked_moment
+    from clipper.streams.watch import asked_moment
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)
@@ -210,7 +213,7 @@ def test_a_request_longer_than_the_copy_keeps_is_shortened_and_said(tmp_path, ca
 
 
 def test_a_stretch_from_before_the_watch_is_not_tried_again_and_leaves_no_empty_folder(tmp_path, monkeypatch):
-    from clipper import watch
+    from clipper.streams import watch
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)
@@ -228,7 +231,7 @@ def test_a_stretch_from_before_the_watch_is_not_tried_again_and_leaves_no_empty_
     watch.draft_job(w, moment, cfg)
     assert len(w.asked) == 1 and w.asked[0]["tries"] == 1    # any other failure of an asked clip is still tried again
     assert issubclass(watch.NothingKept, watch.ToolError)
-    assert "w.asked.append({**moment, \"not_before\": time.time() + 10})" in (SRC / "watch.py").read_text(encoding="utf-8")
+    assert "w.asked.append({**moment, \"not_before\": time.time() + 10})" in (SRC / "streams" / "watch.py").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the settings file and the command line
@@ -306,7 +309,7 @@ def test_a_persons_mistake_on_the_command_line_gets_a_plain_line(tmp_path, capsy
 
 def test_a_damaged_file_is_named_and_a_countdown_needs_two(tmp_path):
     from clipper import pipeline
-    from clipper.work import read_json
+    from clipper.core.work import read_json
 
     bad = tmp_path / "clip.json"
     bad.write_text("{", encoding="utf-8")
@@ -322,7 +325,7 @@ def test_a_damaged_file_is_named_and_a_countdown_needs_two(tmp_path):
 
 
 def test_a_countdown_is_made_fresh_and_leaves_no_working_files_among_the_videos(tmp_path, monkeypatch):
-    from clipper import compose
+    from clipper.video import compose
 
     forced = []
     monkeypatch.setattr(compose, "render_clip", lambda d, cfg, out_name="", hook=True, force=False: forced.append(force) or d / out_name)
@@ -369,8 +372,8 @@ def test_four_messages_that_were_explained_as_something_else():
 # ---------------------------------------------------------------- the assistant
 
 def test_with_acting_switched_off_the_answer_does_not_claim_to_be_doing_it(monkeypatch):
-    from clipper import help as help_mod
-    from clipper import llm
+    from clipper.app import help as help_mod
+    from clipper.writing import llm
 
     targets = [{"key": "o-channels", "kind": "box", "label": "Channels, separated by spaces", "where": "Live channels", "now": "(empty)"},
                {"key": "b-watch", "kind": "button", "label": "Start watching", "where": "Live channels"}]
@@ -390,8 +393,8 @@ def test_with_acting_switched_off_the_answer_does_not_claim_to_be_doing_it(monke
 
 @pytest.mark.parametrize("newer", [False, True])
 def test_a_youtube_clip_from_the_newer_kind_of_feed_gets_its_header_piece(tmp_path, monkeypatch, newer):
-    from clipper import youtube
-    from clipper.buffer import Piece
+    from clipper.streams import youtube
+    from clipper.streams.buffer import Piece
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)

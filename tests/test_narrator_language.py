@@ -12,9 +12,11 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import control, llm, tts
+from clipper.app import control
+from clipper.video import tts
+from clipper.writing import llm
 from clipper.config import load_config
-from clipper.tools import ToolError
+from clipper.core.tools import ToolError
 
 PAGE = clipper.page_source()
 HINDI = "दोस्तों, इस क्लिप में देखिए क्या हुआ। उसने आख़िरी सेकंड में पूरा मैच पलट दिया।"

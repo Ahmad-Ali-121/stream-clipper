@@ -1,0 +1,56 @@
+/* ---------- frame: menu on the left, one page at a time on the right ---------- */
+.app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);padding:16px 10px 12px;overflow:auto}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 8px 18px;font:600 15px/1 var(--display);letter-spacing:.09em;text-transform:uppercase}
+.brand::before{content:"";width:9px;height:9px;background:var(--accent);border-radius:2px}
+.brand small{display:none}
+.navlist{display:flex;flex-direction:column;gap:1px}
+.navlist button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:var(--r);color:var(--muted);position:relative;font-size:13.5px}
+.navlist button:hover{color:var(--text);background:var(--surface)}
+.navlist button.on{color:var(--text);background:var(--surface2)}
+.navlist button.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:2px;background:var(--accent)}
+.navlist button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.navlist .count{margin-left:auto;font:600 11.5px/18px var(--mono);min-width:22px;text-align:center;padding:0 6px;border-radius:3px;background:var(--accent);color:var(--accent-ink)}
+.navlist .count:empty,.navlist .count[data-n="0"]{display:none}
+/* Set up still has something this computer needs: the menu entry itself is the warning (the page never opens by itself) */
+.navlist button.attn{color:var(--warn);background:var(--warn-soft);box-shadow:inset 0 0 0 1px rgba(224,165,58,.6);font-weight:600}
+.navlist button.attn:hover,.navlist button.attn.on{color:#f3c15f;background:#35290f}
+.navlist button.attn.on::before{background:var(--warn)}
+.navlist button.attn .count{background:var(--warn);color:#1c1403}
+.navlist button.attn svg.i{animation:attn 1.6s ease-in-out infinite}
+@keyframes attn{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.navlist button.attn svg.i{animation:none}}
+.navsep{height:1px;background:var(--line);margin:10px 8px}
+.navfill{flex:1;min-height:12px}
+.status{display:flex;flex-direction:column;gap:2px;padding:8px 2px 0;border-top:1px solid var(--line)}
+.pills{display:contents}
+.pill{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:var(--r);font-size:12px;color:var(--muted);background:none;border:0;text-align:left;min-width:0}
+.pill>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill[onclick],button.pill{cursor:pointer}.pill[onclick]:hover,button.pill:hover{background:var(--surface);color:var(--text)}
+.dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.pill.live .dot{background:var(--ok)}.pill.busy .dot{background:var(--warn)}.pill.live{color:var(--text)}
+.minibar{flex:none;display:inline-block;width:44px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}.minibar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+main{min-width:0;padding:0 28px 80px}
+.pagehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 0 16px;position:sticky;top:0;z-index:4;background:var(--bg)}
+.pagehead h1{font:600 21px/1.2 var(--display);letter-spacing:.01em}
+.pagehead .sub{color:var(--muted);font-size:13px}
+.pagehead .sp{flex:1}
+.page{max-width:1240px}
+.narrow{max-width:760px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}}
+/* Look and branding: the settings on the left, a phone showing the result on the right, always in view */
+.lookwrap{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:16px;align-items:start}
+.lookprev{position:sticky;top:12px}
+@media (max-width:1250px){.lookwrap{grid-template-columns:1fr}.lookprev{position:static;order:-1;max-width:420px}}
+#lk-tabs{display:flex;gap:4px;margin-bottom:10px}
+#lk-tabs button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:4px;height:26px;padding:0 4px;font-size:12px;cursor:pointer}
+#lk-tabs button.on{background:var(--surface3);border-color:var(--line2);color:var(--text)}
+#lk-phone{position:relative;aspect-ratio:9/16;background:#000;border:1px solid var(--line2);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#lk-phone img{width:100%;height:100%;object-fit:cover;display:block}
+#lk-phone.wait img{opacity:.35}
+#lk-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;color:var(--muted);font-size:12.5px;line-height:1.5}
+#lk-phone.wait #lk-empty{color:var(--text)}
+@media (max-width:860px){.app{grid-template-columns:1fr}.nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.navlist{flex-direction:row;flex-wrap:wrap}.navlist button.on::before{display:none}.navfill,.navsep{display:none}.status{flex-direction:row;flex-wrap:wrap}main{padding:0 14px 60px}}
+body.nopanel .app{grid-template-columns:1fr}body.nopanel .nav,body.nopanel .panelonly{display:none!important}
+

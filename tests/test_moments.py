@@ -2,9 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from clipper.chat import ChatMessage
+from clipper.streams.chat import ChatMessage
 from clipper.config import MomentSettings
-from clipper.moments import bucket_chat, find_moments, local_baseline_scores, score_buckets
+from clipper.finding.moments import bucket_chat, find_moments, local_baseline_scores, score_buckets
 
 HYPE = ["W", "LOL", "NO WAY", "💀"]
 

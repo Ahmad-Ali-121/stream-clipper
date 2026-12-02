@@ -5,9 +5,13 @@ import sys
 
 import pytest
 
-from clipper import pipeline, thumbs, tools
+from clipper import pipeline
+
+from clipper.core import tools
+
+from clipper.video import thumbs
 from clipper.config import load_config
-from clipper.work import read_json, write_json
+from clipper.core.work import read_json, write_json
 
 
 def _cfg(tmp_path, mode="off"):
@@ -136,7 +140,7 @@ def test_an_answer_without_a_picture_is_an_error_with_what_chatgpt_said(tmp_path
 
 
 def test_thumbnails_are_planned_only_when_switched_on_and_never_twice(tmp_path, monkeypatch):
-    monkeypatch.setattr(pipeline, "_look_changed", lambda state, cfg: False)
+    monkeypatch.setattr(pipeline.finish, "_look_changed", lambda state, cfg: False)
     d = _clip(tmp_path)
     (d / "final.mp4").write_bytes(b"v")
     kinds = lambda mode: [job[0] for job in pipeline.plan_clip(d, read_json(d / "clip.json"), _cfg(tmp_path, mode), None)[1]]  # noqa: E731
@@ -148,13 +152,13 @@ def test_thumbnails_are_planned_only_when_switched_on_and_never_twice(tmp_path, 
 
 
 def test_a_thumbnail_that_fails_never_costs_the_clip_its_video(tmp_path, monkeypatch):
-    from clipper import render
+    from clipper.video import render
 
     d = _clip(tmp_path)
     (d / "final.mp4").write_bytes(b"v")
     cfg = _cfg(tmp_path, "chatgpt")
-    monkeypatch.setattr(pipeline, "_look_changed", lambda state, cfg: False)
-    monkeypatch.setattr(pipeline, "write_clip_copy", lambda d, state, cfg, force=False: state)
+    monkeypatch.setattr(pipeline.finish, "_look_changed", lambda state, cfg: False)
+    monkeypatch.setattr(pipeline.finish, "write_clip_copy", lambda d, state, cfg, force=False: state)
     monkeypatch.setattr(render, "render_clip", lambda *a, **k: None)
     monkeypatch.setattr(thumbs, "make_cover", lambda d, cfg, how, prompt="": (_ for _ in ()).throw(tools.ToolError("your plan's limit is reached")))
     problems: list[str] = []
@@ -179,7 +183,7 @@ def test_the_option_and_the_page_controls_are_there():
     from pathlib import Path
 
     import clipper
-    from clipper.control import clean_options
+    from clipper.app.control import clean_options
 
     assert clean_options({"thumbnail": "chatgpt"}) == {"render": {"thumbnail": "chatgpt"}}
     with pytest.raises(ValueError, match="thumbnails must be one of"):
@@ -191,7 +195,7 @@ def test_the_option_and_the_page_controls_are_there():
 
 
 def test_the_not_wanted_list_and_the_face_style_reach_chatgpt(tmp_path):
-    from clipper import control
+    from clipper.app import control
     from clipper.config import load_config
 
     cfg = load_config()

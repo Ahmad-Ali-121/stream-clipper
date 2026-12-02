@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from clipper import kick
+from clipper.streams import kick
 from clipper.config import load_config
 
 
@@ -15,7 +15,7 @@ def _cfg(tmp_path):
 
 
 def test_a_kick_channel_is_told_from_a_kick_video_and_from_twitch():
-    from clipper.watch import channel_name
+    from clipper.streams.watch import channel_name
 
     assert channel_name("https://kick.com/XQC") == "kick.com/xqc" and channel_name("kick.com/ad-in_ross?x=1") == "kick.com/ad-in_ross"
     assert kick.slug_of("https://kick.com/video/61802db4-bbbd-4c96-a0a2-30db8bb54598") is None
@@ -76,7 +76,7 @@ def test_a_whole_chat_replay_is_read_in_slices_with_nothing_lost_or_doubled(tmp_
     times = [json.loads(x)["t"] for x in lines]
     assert times == sorted(times) and times[0] == 0.0 and times[-1] <= 2800
 
-    from clipper.chat import load_chat
+    from clipper.streams.chat import load_chat
 
     assert len(load_chat(out)) == 400
 
@@ -145,7 +145,7 @@ def test_the_live_chat_reader_writes_each_message_once_and_catches_up_when_chat_
 
 
 def test_a_kick_channel_that_is_live_and_recorded_is_watched_from_its_recording(tmp_path, monkeypatch):
-    from clipper import watch
+    from clipper.streams import watch
 
     cfg = _cfg(tmp_path)
     cfg.watch.mode = "chat"
@@ -167,7 +167,7 @@ def test_a_kick_channel_that_is_live_and_recorded_is_watched_from_its_recording(
 
 
 def test_a_kick_stream_that_is_not_recorded_needs_the_live_copy_switched_on(tmp_path, monkeypatch):
-    from clipper import watch
+    from clipper.streams import watch
 
     cfg = _cfg(tmp_path)
     cfg.watch.buffer_when_no_vod = False
@@ -178,8 +178,8 @@ def test_a_kick_stream_that_is_not_recorded_needs_the_live_copy_switched_on(tmp_
 
 
 def test_a_finished_kick_stream_gets_its_chat_and_an_old_one_says_why_not(tmp_path, monkeypatch):
-    from clipper import fetch
-    from clipper.sources import parse_source
+    from clipper.streams import fetch
+    from clipper.core.sources import parse_source
 
     cfg = _cfg(tmp_path)
     source = parse_source("https://kick.com/video/61802db4-bbbd-4c96-a0a2-30db8bb54598")
@@ -269,7 +269,7 @@ def test_a_recording_that_is_still_growing_keeps_its_full_parts_on_the_next_try(
 def test_a_kick_recording_that_is_not_listed_yet_is_waited_for(tmp_path, monkeypatch):
     import time
 
-    from clipper import watch
+    from clipper.streams import watch
 
     cfg = _cfg(tmp_path)
     cfg.watch.mode = "chat"
@@ -280,7 +280,7 @@ def test_a_kick_recording_that_is_not_listed_yet_is_waited_for(tmp_path, monkeyp
     assert not list((tmp_path / "work").glob("kick_live*")) if (tmp_path / "work").exists() else True
     began["at"] = time.time() - 1000
     monkeypatch.setattr(kick.KickChatReader, "start", lambda self: None)
-    monkeypatch.setattr("clipper.buffer.LiveBuffer.start", lambda self: None)
+    monkeypatch.setattr("clipper.streams.buffer.LiveBuffer.start", lambda self: None)
     w = watch.start_channel("kick.com/name", cfg)
     assert w is not None and w.buffer is not None and w.source.video_id == "live1"  # long after the start: the live copy it is
 
@@ -314,7 +314,7 @@ def test_a_finished_kick_stream_credits_the_channels_address(tmp_path):
 
     import clipper
 
-    code = (Path(clipper.__file__).parent / "pipeline.py").read_text(encoding="utf-8")
+    code = (Path(clipper.__file__).parent / "pipeline" / "find.py").read_text(encoding="utf-8")
     find = code[code.index("def stage_find"): code.index("def stage_find") + 9000]
     assert '"channel_handle": meta.get("channel_id", "") if source.platform in ("youtube", "kick") else ""' in find
 

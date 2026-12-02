@@ -1,0 +1,22 @@
+/* ---------- Stream Clipper: one dark theme. Graphite surfaces, hairlines, one signal colour. No gradients, no glows. ---------- */
+:root{
+  --bg:#0c0d0f;--panel:#111214;--surface:#16181b;--surface2:#1d2024;--surface3:#24282d;--line:#26292e;--line2:#363a41;
+  --text:#ecebe7;--muted:#9096a0;--faint:#666b74;
+  --accent:#ff5a2b;--accent-hi:#ff7347;--accent-ink:#1a0a04;--accent-soft:#2b160e;
+  --ok:#3fb27f;--ok-soft:#11261c;--bad:#ea5455;--bad-soft:#2a1416;--warn:#e0a53a;--warn-soft:#2a2010;
+  --field:#0f1012;--r:6px;--r2:8px;
+  --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --display:Bahnschrift,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--accent);color:var(--accent-ink)}
+a{color:var(--accent-hi)}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+

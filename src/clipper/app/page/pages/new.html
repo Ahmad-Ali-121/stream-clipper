@@ -1,0 +1,116 @@
+    <section class="page panelonly" id="page-new" hidden>
+      <div class="pagehead"><h1>New clips</h1><span class="sub">Language: <b class="lang-mirror">English</b> · <a href="#" onclick="go('settings');return false">change</a><span id="howlink" hidden> · <a href="#" onclick="howShow();return false">How it works</a></span></span></div>
+      <div class="howto" id="howto" hidden>
+        <div class="howhead"><b>How Stream Clipper works</b><button class="btn quiet" onclick="howHide()" title="Hide this. The link How it works beside the page's name brings it back">Got it, hide this</button></div>
+        <ol>
+          <li><b>Find moments.</b> Paste the link of a finished stream below and press <i>Find the best moments</i>. Or let it watch a channel while it is live, under <a href="#" onclick="go('live');return false">Live channels</a>.</li>
+          <li><b>Review.</b> Every moment becomes a draft clip under <a href="#" onclick="go('clips');return false">My clips</a>. Watch it, fix its text or where it starts and ends, then press <i>Approve</i> or <i>Reject</i>.</li>
+          <li><b>Make videos.</b> On My clips press <i>Make videos</i>. The finished videos are saved in the videos folder on this computer.</li>
+          <li><b>Post them yourself.</b> Upload the videos to TikTok, YouTube Shorts or Instagram. The text file beside each video holds its title, description and hashtags, ready to copy.</li>
+        </ol>
+      </div>
+      <div class="tabs"><button id="t-vod" class="on" onclick="sub('vod')">Find the best moments</button><button id="t-own" onclick="sub('own')">Pick the part myself</button><button id="v-board" onclick="sub('board')">Cutting board</button><button id="v-words" onclick="sub('words')">Search what was said</button></div>
+      <div id="tab-vod" class="narrow"><div class="card"><div class="body">
+          <p class="help">Paste the link of a stream that has ended. The program reads the saved chat to see where viewers got excited. It can also check the sound and the picture. Only the best moments are downloaded. Each one becomes a draft: a first version of the clip that you can watch and change.</p>
+          <label class="f" for="r-url">Link to the finished stream (Twitch, YouTube or Kick)</label>
+          <input type="text" id="r-url" placeholder="https://www.twitch.tv/videos/1234567890  or a YouTube or Kick video link">
+          <label class="f" for="r-sig">How should the program find the moments?</label>
+          <select id="r-sig">
+            <option value="chat">Chat only (fastest, almost no internet)</option>
+            <option value="audio" selected>Chat + sound (uses about 100 MB of internet per hour of stream)</option>
+            <option value="video">Chat + picture (uses about 130 MB of internet per hour of stream)</option>
+            <option value="all">Chat + sound + picture (uses about 130 MB of internet per hour of stream)</option>
+          </select>
+          <label class="switch" style="margin-top:8px"><input type="checkbox" id="r-ai"><span><b>Let AI read the whole stream</b>The program writes down everything that is said, and Claude picks the best moments from those words. This is slow on most computers (a 4-hour stream can take an hour). It needs Claude: either your own Claude plan, signed in on the Set up page (it then counts towards your plan's usage limit), or a paid Claude key, also called an API key (a few cents a stream).</span></label>
+          <label class="f" for="r-mix">What kind of moments</label>
+          <select id="r-mix" onchange="act('/api/options',{moment_mix:val('r-mix')})"></select>
+          <label class="f" for="r-top">How many clips</label>
+          <select id="r-top"><option>5</option><option selected>8</option><option>12</option><option>20</option></select>
+          <div class="btns"><button class="btn primary" id="b-run" onclick="act('/api/run',{url:val('r-url'),top:+val('r-top'),signals:val('r-sig'),ai:$('r-ai').checked})">Find the best moments</button><button class="btn bad" id="b-runstop" onclick="stopRun()">Stop</button></div>
+          <div class="bar indet" id="r-bar" hidden><i></i></div><div class="pct" id="r-pct" hidden></div>
+          <div class="note" id="r-note">Nothing running.</div>
+      </div></div></div>
+      <div id="tab-own" class="narrow" hidden><div class="card"><div class="body">
+          <p class="help">Pick the part of a video yourself. Works with a YouTube, Twitch or Kick video link, or a video file on this PC such as a screen recording. No chat is needed.</p>
+          <label class="f" for="m-src">Video link, or a video file on this PC (type where it is, or press the button below)</label>
+          <input type="text" id="m-src" placeholder="YouTube, Twitch or Kick video link, or D:\Videos\recording.mp4">
+          <div class="btns" style="margin-top:6px"><button class="btn" onclick="$('m-file').click()">Choose a file from this PC</button><span class="saved" id="m-up"></span></div>
+          <input type="file" id="m-file" accept="video/*,.mkv,.mp4,.mov,.webm,.avi" hidden onchange="uploadFile(this)">
+          <div class="two">
+            <div><label class="f">Start (hours : minutes : seconds)</label>
+              <div class="hms"><input type="number" min="0" id="m-sh" value="0" aria-label="start hours"><input type="number" min="0" max="59" id="m-sm" value="0" aria-label="start minutes"><input type="number" min="0" max="59" id="m-ss" value="0" aria-label="start seconds"></div></div>
+            <div><label class="f">End (hours : minutes : seconds)</label>
+              <div class="hms"><input type="number" min="0" id="m-eh" value="0" aria-label="end hours"><input type="number" min="0" max="59" id="m-em" value="1" aria-label="end minutes"><input type="number" min="0" max="59" id="m-es" value="0" aria-label="end seconds"></div></div>
+          </div>
+          <label class="check"><input type="checkbox" id="m-toend" onchange="ownHint()"> Until the end of the video</label>
+          <p class="help" id="m-timeprob" hidden style="margin:8px 0 0;color:var(--bad)"></p>
+          <div class="btns"><button class="btn primary" id="b-board" onclick="getRange()">Download this part and open the cutting board</button><button class="btn bad" id="b-ownstop" onclick="stopRun()">Stop</button></div>
+          <p class="help" style="margin-top:8px">The part is downloaded once. Then you play it and mark where to cut on a bar under the video. You see how many clips that gives, and then you make them.</p>
+          <details class="sec"><summary>Or make clips straight away <small>without the cutting board</small></summary>
+          <label class="f" for="m-split">One clip, or several parts?</label>
+          <select id="m-split" onchange="ownHint()"><option value="one">One clip</option><option value="count">Split into a number of parts</option><option value="secs">Split into parts of a set length</option></select>
+          <div id="m-count" hidden><label class="f" for="m-parts">How many parts</label><input type="number" min="2" max="30" id="m-parts" value="3" oninput="ownHint()"></div>
+          <div id="m-secs" hidden><label class="f" for="m-plen">Seconds in each part</label><input type="number" min="8" max="300" id="m-plen" value="50" oninput="ownHint()"></div>
+          <label class="check" id="m-labelrow" hidden><input type="checkbox" id="m-label" checked> Show "Part 1", "Part 2"… on the video, and "Part 2 next" at the end</label>
+          <p class="help" id="m-hint" style="margin-top:8px"></p>
+          <div class="btns"><button class="btn" id="b-own" onclick="makeOwn()">Make the clip</button></div></details>
+          <div class="bar indet" id="m-bar" hidden><i></i></div><div class="pct" id="m-pct" hidden></div>
+          <div class="note" id="m-note">Nothing running.</div>
+      </div></div></div>
+      <div id="view-board" hidden>
+      <div class="mainhead"><h2>Cutting board</h2><div class="filters" id="cb-list"></div></div>
+      <div class="empty" id="cb-empty" hidden><b>Nothing downloaded yet.</b>Open "Pick the part myself", give a video with a start and an end, and press "Download this part and open the cutting board".</div>
+      <div id="cb-body" hidden>
+        <p class="keys" id="cb-title"></p>
+        <div class="card" style="padding:14px">
+          <video id="cb-video" controls preload="metadata"></video>
+          <div class="tl big" id="cb-tl"><canvas></canvas><div id="cb-marks"></div><div class="ph" id="cb-ph"></div></div>
+          <div class="cbruler" id="cb-ruler"></div>
+          <div class="btns"><button class="btn primary" id="cb-cut">Cut here</button><button class="btn" id="cb-del">Remove the selected cut</button><button class="btn" id="cb-clear">Remove all cuts</button>
+            <span class="cbq">Split into <input type="number" id="cb-n" value="3" min="2" max="60" aria-label="number of equal parts"> equal parts <button class="btn" id="cb-eq" data-yours>Do it</button></span>
+            <span class="cbq">or cut every <input type="number" id="cb-s" value="50" min="8" max="300" aria-label="seconds per piece"> seconds <button class="btn" id="cb-ev" data-yours>Do it</button></span></div>
+          <p class="keys" style="margin:10px 0 0">Play the video or click the sound wave to move. Press <b>Cut here</b> where a clip should end and the next begin; drag an orange marker to move a cut. Keys: <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> one second (with <kbd>Shift</kbd> five) · <kbd>,</kbd> <kbd>.</kbd> a tenth of a second · <kbd>C</kbd> cut · <kbd>Delete</kbd> remove the selected cut</p>
+        </div>
+        <div class="card" style="padding:14px;margin-top:14px">
+          <h2 id="cb-count" style="font-size:15px;margin-bottom:8px"></h2>
+          <div id="cb-rows"></div>
+          <label class="check"><input type="checkbox" id="cb-label" checked> Show "Part 1", "Part 2"… on the videos, and "Part 2 next" at the end</label>
+          <div class="btns"><button class="btn primary" id="cb-make">Make the clips</button><button class="btn bad" id="cb-stop" onclick="stopRun()">Stop</button><button class="btn quiet" id="cb-drop">Delete this download</button></div>
+          <div class="bar indet" id="cb-bar" hidden><i></i></div><div class="pct" id="cb-pct" hidden></div>
+          <div class="note" id="cb-note">Nothing running.</div>
+        </div>
+      </div>
+      </div>
+      <div id="view-words" hidden>
+      
+      <p class="keys">Works at once for YouTube videos that have captions. For other videos, run them once under "Find the best moments" with "Let AI read the whole stream"; their words are kept.</p>
+      <div class="card" style="padding:14px">
+        <label class="f" for="tw-url">Video link</label>
+        <div class="btns" style="margin-top:0"><input type="text" id="tw-url" placeholder="https://www.youtube.com/watch?v=..." style="flex:1;min-width:240px"><button class="btn primary" id="tw-get" onclick="twGet()">Get the words</button></div>
+        <div class="note" id="tw-note">Paste a link and press Get the words.</div>
+      </div>
+      <div id="tw-body" hidden>
+        <div class="card" style="padding:14px;margin-top:14px">
+          <label class="f" for="tw-q">Search for a word or phrase</label>
+          <input type="text" id="tw-q" placeholder="police, oh my god, bhai..." oninput="twDraw()">
+          <p class="help" style="margin-top:6px" id="tw-count"></p>
+          <div id="tw-lines" class="twlines"></div>
+        </div>
+        <div class="card" style="padding:14px;margin-top:14px">
+          <h2 style="font-size:15px;margin-bottom:6px">Your picks</h2>
+          <p class="help" id="tw-sel">Click a line to mark where a clip starts, then a later line for where it ends.</p>
+          <div class="btns" style="margin-top:0"><button class="btn" id="tw-add" onclick="twAdd()" disabled>Add this part to my picks</button><button class="btn quiet" onclick="TW.a=TW.b=null;twDraw()">Clear the marks</button></div>
+          <div id="tw-picks"></div>
+          <div class="btns"><button class="btn primary" id="tw-make" onclick="twMake()" disabled>Make these clips</button></div>
+          <details class="sec"><summary>No AI set up? Use any free chatbot <small>the words of the video in small parts, each with a ready question for the chatbot</small></summary>
+            <p class="help" style="margin-top:8px">A chatbot given a whole stream only reads the start. So: copy one part, paste it into any chatbot (ChatGPT, Gemini, Claude…), copy its answer, and paste all the answers into the box below. Nothing is sent anywhere by this program.</p>
+            <div id="tw-parts" class="btns" style="margin-top:0"></div>
+            <label class="f" for="tw-ans">Paste the chatbot's answers here</label>
+            <textarea id="tw-ans" style="min-height:110px" placeholder="1:02:30-1:03:15 | He drives the stolen car into the lake"></textarea>
+            <div class="btns"><button class="btn" onclick="twAnswers()">Read the answers</button></div>
+          </details>
+        </div>
+      </div>
+      </div>
+      <div id="videos-wrap" hidden><h2 class="sect">Your videos <small>click one to see its clips</small></h2><div class="videos" id="videos"></div></div>
+    </section>

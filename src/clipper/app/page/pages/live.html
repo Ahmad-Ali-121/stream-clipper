@@ -1,0 +1,18 @@
+    <section class="page panelonly" id="page-live" hidden>
+      <div class="pagehead"><h1>Live channels</h1><span class="sub">Language: <b class="lang-mirror">English</b> · <a href="#" onclick="go('settings');return false">change</a></span></div>
+      <div id="tab-live" class="narrow"><div class="card"><div class="body">
+          <p class="help">Watches the streams while they are live and makes a draft (a first version of a clip) each time something exciting happens.</p>
+          <label class="f" for="o-channels">Channels, separated by spaces: Twitch names, Kick channels as kick.com/name, YouTube channel names starting with @</label>
+          <input type="text" id="o-channels" placeholder="lacy xqc @youtubechannel">
+          <label class="check"><input type="checkbox" id="o-auto" onchange="act('/api/options',{watch_autostart:$('o-auto').checked})"> Start watching this list automatically when the program opens</label>
+          <p class="help" style="margin-top:4px">Channels that are not live yet are checked every half minute. Clipping starts as soon as they go live. Add only creators whose campaign you joined (a campaign is a paid clipping job), or who gave you permission.</p>
+          <label class="f">How should the program find the moments?</label>
+          <div class="modes" id="o-modes"></div>
+          <div class="btns"><button class="btn primary" id="b-start" onclick="startWatch()">Start watching</button><button class="btn bad" id="b-stop" onclick="act('/api/watch/stop',{})">Stop</button></div>
+          <div class="btns" style="align-items:center"><button class="btn" id="b-clipnow" onclick="clipNow()" disabled>Clip the last</button>
+            <select id="w-last" style="width:auto" aria-label="How many seconds to clip"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></div>
+          <p class="help" style="margin-top:6px">Saw something good that the chat did not react to? Press Clip the last right after it happens. The draft appears in a minute or two, at the top of the list in My clips.</p>
+          <div id="w-live"></div>
+          <div class="note" id="w-note">Not watching.</div>
+      </div></div></div>
+    </section>

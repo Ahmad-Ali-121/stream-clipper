@@ -1,0 +1,103 @@
+    <section class="page panelonly" id="page-settings" hidden>
+      <div class="pagehead"><h1>Settings</h1></div>
+      <div class="cols">
+        <div>
+          <h2 class="sect">Setup check <small id="h-sum"></small></h2>
+          <div class="card"><details id="healthbox" open><summary hidden><span id="h-badge"></span></summary><div class="body">
+          <div id="h-items"></div>
+          <div class="btns">
+            <button class="btn" id="b-hcheck" onclick="hAct('/api/health/check')">Run the full check</button>
+            <button class="btn" id="b-hrepair" data-yours onclick="hAct('/api/health/repair','Repair downloads anything that is missing (up to about 300 MB) and can take a few minutes. If the Microsoft Visual C++ runtime (a part of Windows that captions need) is missing, Windows will ask you to allow the Microsoft installer for it: press Yes. Continue?')">Repair</button>
+            <button class="btn" id="b-hdoctor" hidden onclick="hAct('/api/health/doctor','This tries the speech model in several ways and writes a report under Setup check. It takes a few minutes and downloads nothing large. Continue?')" title="When captions do not work: tries the speech model several ways and writes a report to copy when you ask for help">Find out why captions fail</button>
+            <button class="btn primary" id="b-hupdate" hidden onclick="hAct('/api/health/update','Update downloads the newest version of this program from GitHub. Your clips, settings and keys stay as they are. Continue?')">Update</button>
+          </div>
+          <div class="bar indet" id="h-bar" hidden><i></i></div><div class="pct" id="h-pct" hidden></div>
+          <div class="note" id="h-note" hidden></div>
+          </div></details></div>
+          <h2 class="sect">Language</h2>
+          <div class="card"><div class="body">
+        <details id="langbox" open><summary hidden>Language: <b id="lang-sum">English</b></summary>
+          <label class="f" for="l-speech">What the streamer speaks</label>
+          <select id="l-speech" onchange="saveLang()"><option value="en">English</option><option value="ur">Urdu</option><option value="hi">Hindi</option><option value="auto">Find out automatically (can guess wrong when languages are mixed)</option></select>
+          <label class="f" for="l-script">Captions for Urdu or Hindi speech</label>
+          <select id="l-script" onchange="saveLang()"><option value="roman">Latin letters: "bhai ne kamaal kar diya" (best with Claude)</option><option value="native">Urdu or Hindi letters</option></select>
+          <label class="f" for="l-text">Opening text and titles written in</label>
+          <select id="l-text" onchange="saveLang()"><option value="Roman Urdu">Roman Urdu mixed with English</option><option>English</option><option value="Hinglish">Hinglish (Roman Hindi mixed with English)</option><option value="Urdu">Urdu letters</option><option value="Hindi">Hindi letters</option></select>
+          <label class="f" for="l-model">Captions: best or fast</label>
+          <select id="l-model" onchange="saveModel()"><option value="large-v3-turbo">Best: fewest wrong words (the large speech model, about 1.6 GB)</option><option value="small">Fast: about 2 to 5 times quicker, a few more wrong words (the small speech model, about 0.5 GB)</option></select>
+          <p class="help" id="l-modelnote" style="margin-top:4px"></p>
+          <label class="f" for="l-yt">Words of YouTube videos come from</label>
+          <select id="l-yt" onchange="saveLang()"><option value="auto">YouTube's own captions when it has them (seconds)</option><option value="off">Listening on this PC (minutes; try it if the captions are poor)</option></select>
+          <p class="help" style="margin-top:6px">Applies to clips made from now on. The narrator voice in explainer videos (the version where a voice introduces the clip) speaks English. Twitch, live streams and video files are always listened to on this PC.</p>
+        </details>
+          </div></div>
+          <h2 class="sect">Keys <small>for paid services, optional</small></h2>
+          <div class="card"><div class="body">
+        <p class="help" style="margin:0 0 4px">A key is a long password that a paid service gives you on its website. Paste it here once and press Save. It is kept only in a file on this computer, is never shown again, and goes to nobody but that service. Nothing here is needed: the program works without any key.</p>
+        <label class="f" for="key-claude">Claude key, for titles and ratings <small id="keyst-claude"></small></label>
+        <div class="keyin"><input type="password" id="key-claude" autocomplete="off" spellcheck="false" placeholder="Paste a Claude key (made on console.anthropic.com)"><button class="btn" data-yours onclick="saveKey('claude')">Save</button><button class="btn quiet" id="keyrm-claude" data-yours hidden onclick="saveKey('claude',true)">Remove</button></div>
+        <label class="f" for="key-elevenlabs">ElevenLabs key, for the narrator voice <small id="keyst-elevenlabs"></small></label>
+        <div class="keyin"><input type="password" id="key-elevenlabs" autocomplete="off" spellcheck="false" placeholder="Paste an ElevenLabs key (made on elevenlabs.io)"><button class="btn" data-yours onclick="saveKey('elevenlabs')">Save</button><button class="btn quiet" id="keyrm-elevenlabs" data-yours hidden onclick="saveKey('elevenlabs',true)">Remove</button></div>
+        <label class="f" for="key-groq">Groq key, for captions made on their servers <small id="keyst-groq"></small></label>
+        <div class="keyin"><input type="password" id="key-groq" autocomplete="off" spellcheck="false" placeholder="Paste a Groq key (made on console.groq.com)"><button class="btn" data-yours onclick="saveKey('groq')">Save</button><button class="btn quiet" id="keyrm-groq" data-yours hidden onclick="saveKey('groq',true)">Remove</button></div>
+        <p class="help" style="margin-top:6px">With your own Claude plan you need no Claude key: sign in on the Set up page instead.</p>
+          </div></div>
+          <h2 class="sect">Disk space</h2>
+          <div class="card"><div class="body">
+        <p class="help" id="disk-now" style="margin:0 0 4px">Counting…</p>
+        <label class="f" for="cl-rej">Clear the downloads and drafts of rejected clips</label>
+        <select id="cl-rej" onchange="act('/api/options',{cleanup_rejected_days:+val('cl-rej')})"><option value="0">Never</option><option value="3">3 days after you rejected them</option><option value="7">7 days after you rejected them</option><option value="14">14 days after you rejected them</option><option value="30">30 days after you rejected them</option><option value="60">60 days after you rejected them</option></select>
+        <label class="f" for="cl-fin">Clear the big download of clips whose videos are made <small>the finished videos stay</small></label>
+        <select id="cl-fin" onchange="act('/api/options',{cleanup_finished_days:+val('cl-fin')})"><option value="0">Never</option><option value="14">14 days after the videos were made</option><option value="30">30 days after the videos were made</option><option value="60">60 days after the videos were made</option></select>
+        <div class="btns"><button class="btn" data-yours onclick="cleanNow('rejected')">Clear rejected clips now</button><button class="btn" data-yours onclick="cleanNow('bin')">Empty the bin now</button></div>
+        <p class="help" style="margin-top:6px">Clearing removes a clip's video files, not its place in the list. A rejected clip that was cleared cannot be played or brought back to review. A finished clip whose download was cleared still plays, but its videos cannot be made again with a new look. A deleted clip waits in the bin (My clips, Bin) before it is gone for good.</p>
+          </div></div>
+        </div>
+        <div>
+          <h2 class="sect">AI for titles and ratings <small>optional</small></h2>
+          <div class="card"><div class="body">
+        <p class="help">Claude writes the opening text and titles, judges each clip, and can read a whole stream. Without it everything still works, but the texts are basic ones.</p>
+        <label class="switch"><input type="checkbox" id="a-on" data-yours onchange="saveAiOn()"><span><b>Use AI for titles and ratings</b>Off: Claude is never asked. The program then writes plain text itself (a general title, no description), which you can type over on each clip.</span></label>
+        <label class="f" for="a-backend">How to reach Claude</label>
+        <select id="a-backend" data-yours onchange="saveAi()"></select>
+        <div id="a-auto">
+          <label class="f" for="a-prefer">When both ways work, use this one first</label>
+          <select id="a-prefer" onchange="saveAi()"></select>
+          <label class="switch"><input type="checkbox" id="a-fallback" data-yours onchange="saveAi()"><span><b>Use the other if the first fails</b>For example when your plan's usage limit is reached. Work can then go through your paid Claude key (API key), which costs money. The page tells you when this happens.</span></label>
+        </div>
+        <div id="a-ways" style="margin-top:10px"></div>
+        <div class="two">
+          <div><label class="f" for="a-model" title="Which Claude writes the opening text and titles. A stronger one judges better but uses more of your plan or costs more.">Which Claude writes clip text</label><select id="a-model" onchange="saveAi()"></select></div>
+          <div><label class="f" for="a-stream" title="Which Claude reads a whole stream when Let AI read the whole stream is on. The fastest one is usually enough and uses the least.">Which Claude reads whole streams</label><select id="a-stream" onchange="saveAi()"></select></div>
+        </div>
+        <div class="note" id="a-note"></div>
+        <div class="note" id="a-local"></div>
+        <div class="btns"><button class="btn" id="b-aicheck" onclick="act2('/api/ai/check')">Check again</button>
+          <button class="btn" id="b-localai" data-yours hidden onclick="localAi()">Set up the free AI</button></div>
+          </div></div>
+          <h2 class="sect">Narrator voice <small>for explainer videos</small></h2>
+          <div class="card"><div class="body">
+        <p class="help" style="margin:0 0 4px">The voice that introduces the clip in an explainer version. The free voice runs on this computer. ElevenLabs sounds more natural, but it is a paid service and needs your own key.</p>
+        <label class="f" for="v-lang">What the narrator speaks</label>
+        <select id="v-lang" onchange="voiceLang()"><option value="English">English</option><option value="Hindi">Hindi (people who speak Urdu understand it too)</option><option value="Urdu">Urdu</option></select>
+        <p class="help" id="v-langnote" style="margin-top:4px" hidden></p>
+        <label class="f" for="v-back">Where the voice comes from</label>
+        <select id="v-back" onchange="voiceBack()"><option value="kokoro">This computer (free)</option><option value="elevenlabs">ElevenLabs (paid, your own key)</option></select>
+        <div id="v-local">
+          <label class="f" for="v-kokoro">Voice <small>the best ones of the free voice model</small></label>
+          <select id="v-kokoro" onchange="act('/api/options',{voice_kokoro:val('v-kokoro')})"></select>
+          <label class="f" for="v-speed">Speaking speed <small id="v-speedv"></small></label>
+          <input type="range" id="v-speed" min="0.7" max="1.4" step="0.05" oninput="$('v-speedv').textContent=this.value+'×'" onchange="act('/api/options',{voice_speed:+this.value})">
+        </div>
+        <div id="v-eleven" hidden>
+          <div class="note" id="v-state"></div>
+          <div class="two"><div><label class="f" for="v-emodel">ElevenLabs model <small>best sounding first</small></label><select id="v-emodel" onchange="act('/api/options',{voice_eleven_model:val('v-emodel')})"></select></div>
+            <div><label class="f" for="v-evoice">Voice</label><select id="v-evoice" onchange="act('/api/options',{voice_eleven_voice:val('v-evoice')})"></select></div></div>
+        </div>
+        <div class="btns"><button class="btn" id="b-vlisten" onclick="voiceListen(this)" title="Hear one short line in the voice as it is set now">Listen</button>
+          <button class="btn" id="b-vcheck" onclick="voiceCheck(false)" title="Asks ElevenLabs whether your key works and which models and voices it offers. Costs nothing">Check ElevenLabs</button></div>
+        <p class="help" id="v-help" style="margin-top:6px"></p>
+          </div></div>
+        </div>
+      </div>
+    </section>

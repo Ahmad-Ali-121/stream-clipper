@@ -1,6 +1,6 @@
 import pytest
 
-from clipper.captions import Word, ass_time, build_ass, build_events, group_words, words_from_json
+from clipper.video.captions import Word, ass_time, build_ass, build_events, group_words, words_from_json
 from clipper.config import CaptionSettings
 
 S = CaptionSettings()
@@ -84,7 +84,7 @@ def test_bad_colour_is_a_clear_error():
 
 
 def test_hook_pop_b_style_and_progress_bar():
-    from clipper.captions import Overlay, build_ass
+    from clipper.video.captions import Overlay, build_ass
     from clipper.config import CaptionSettings
 
     s = CaptionSettings()

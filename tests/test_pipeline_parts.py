@@ -2,14 +2,14 @@ import json
 
 import pytest
 
-from clipper.brief import Brief
-from clipper.captions import Overlay, Word, build_ass
+from clipper.posting.brief import Brief
+from clipper.video.captions import Overlay, Word, build_ass
 from clipper.config import CaptionSettings, RenderSettings
-from clipper.post import build_caption, export_clip, post_sheet
-from clipper.render import credit_text, cut_window, layout_filter
-from clipper.review import apply_edit
-from clipper.sources import SourceError, parse_source
-from clipper.work import clip_id, read_json, write_json
+from clipper.posting.post import build_caption, export_clip, post_sheet
+from clipper.video.render import credit_text, cut_window, layout_filter
+from clipper.app.review import apply_edit
+from clipper.core.sources import SourceError, parse_source
+from clipper.core.work import clip_id, read_json, write_json
 
 # ---- sources ----
 
@@ -174,7 +174,7 @@ def test_export_copies_video_and_sheet(work, tmp_path):
 
 
 def test_channel_name_from_url_or_name():
-    from clipper.watch import channel_name
+    from clipper.streams.watch import channel_name
 
     assert channel_name("https://www.twitch.tv/Lacy") == "lacy"
     assert channel_name("KaiCenat") == "kaicenat"
@@ -184,7 +184,7 @@ def test_channel_name_from_url_or_name():
 
 
 def test_parse_irc_chat_lines():
-    from clipper.watch import parse_irc_line
+    from clipper.streams.watch import parse_irc_line
 
     assert parse_irc_line(":bob!bob@bob.tmi.twitch.tv PRIVMSG #lacy :W drew") == ("bob", "W drew")
     assert parse_irc_line("@badges=;color=#FF0000 :amy!amy@amy.tmi.twitch.tv PRIVMSG #lacy :no way: really?") == ("amy", "no way: really?")
@@ -197,7 +197,7 @@ def test_live_moments_ignore_the_time_before_the_watch_began(tmp_path):
     from types import SimpleNamespace
 
     from clipper.config import Config
-    from clipper.watch import new_moments
+    from clipper.streams.watch import new_moments
 
     cfg = Config()
     work = tmp_path
@@ -219,8 +219,8 @@ def test_live_moments_ignore_the_time_before_the_watch_began(tmp_path):
 
 
 def test_review_edit_of_text_marks_it_as_typed_and_drops_stale_videos(tmp_path):
-    from clipper.review import apply_edit
-    from clipper.work import read_json, write_json
+    from clipper.app.review import apply_edit
+    from clipper.core.work import read_json, write_json
 
     d = tmp_path / "clips" / "0h01m00s"
     d.mkdir(parents=True)
@@ -238,8 +238,8 @@ def test_review_edit_of_text_marks_it_as_typed_and_drops_stale_videos(tmp_path):
 
 
 def test_b_version_is_exported_with_its_own_title_and_an_ab_note(tmp_path):
-    from clipper.post import export_clip
-    from clipper.work import write_json
+    from clipper.posting.post import export_clip
+    from clipper.core.work import write_json
 
     d = tmp_path / "clips" / "0h01m00s"
     d.mkdir(parents=True)
@@ -261,7 +261,7 @@ def test_b_version_is_exported_with_its_own_title_and_an_ab_note(tmp_path):
 def test_parse_mode_and_feed_lines():
     import pytest as _pytest
 
-    from clipper.signals import parse_feed_lines, parse_mode
+    from clipper.finding.signals import parse_feed_lines, parse_mode
 
     assert parse_mode("B") == "audio" and parse_mode("all") == "all" and parse_mode("", "video") == "video"
     with _pytest.raises(ValueError):
@@ -272,7 +272,7 @@ def test_parse_mode_and_feed_lines():
 
 
 def test_a_loud_burst_stands_out_and_quiet_start_does_not():
-    from clipper.signals import bucket_values, pick_peaks, unusual
+    from clipper.finding.signals import bucket_values, pick_peaks, unusual
 
     samples = [(float(t), -30.0 + (t % 3)) for t in range(600)]  # ten minutes of ordinary sound, one value a second
     samples[400:404] = [(400.0, -8.0), (401.0, -7.0), (402.0, -9.0), (403.0, -30.0)]  # a shout at 6:40
@@ -286,7 +286,7 @@ def test_a_loud_burst_stands_out_and_quiet_start_does_not():
 def test_signals_time_is_aligned_from_the_fastest_arrival(tmp_path):
     import json as _json
 
-    from clipper.signals import load_signals
+    from clipper.finding.signals import load_signals
 
     p = tmp_path / "signals.jsonl"
     rows = [{"k": "a", "pts": 1000.0, "lag": -50.0, "v": -30}, {"k": "a", "pts": 1010.0, "lag": -57.0, "v": -20}, {"k": "v", "pts": 1010.0, "lag": -55.0, "v": 0.1}]
@@ -300,7 +300,7 @@ def test_signals_time_is_aligned_from_the_fastest_arrival(tmp_path):
 
 
 def test_merge_marks_chat_moments_and_adds_signal_only_ones():
-    from clipper.signals import merge_moments
+    from clipper.finding.signals import merge_moments
 
     chat = [{"peak_s": 500.0, "start_s": 480.0, "end_s": 510.0, "score": 3.1, "activity": 40, "messages": 60, "hype": 2}]
     out = merge_moments(chat, {"audio": [(485.0, 6.2), (2000.0, 7.5)], "video": [(490.0, 8.0)]})
@@ -313,7 +313,7 @@ def test_options_panel_validates_and_saves_to_the_local_file(tmp_path):
     import pytest as _pytest
     import yaml as _yaml
 
-    from clipper.control import clean_options, save_local
+    from clipper.app.control import clean_options, save_local
 
     assert clean_options({"mode": "D", "ab_versions": False, "channels": "Lacy, https://www.twitch.tv/xQc"}) == {
         "watch": {"mode": "all", "channels": ["lacy", "xqc"]}, "render": {"ab_versions": False}}
@@ -328,7 +328,7 @@ def test_options_panel_validates_and_saves_to_the_local_file(tmp_path):
 
 
 def _clip(tmp_path, **extra):
-    from clipper.work import write_json
+    from clipper.core.work import write_json
 
     d = tmp_path / "twitch_1" / "clips" / "0h01m00s"
     d.mkdir(parents=True)
@@ -338,7 +338,7 @@ def _clip(tmp_path, **extra):
 
 
 def test_page_can_edit_upload_text_and_keeps_it_from_the_automatic_writer(tmp_path):
-    from clipper.review import apply_edit
+    from clipper.app.review import apply_edit
 
     d = _clip(tmp_path)
     state = apply_edit(d.parent.parent, "0h01m00s", {"title": "My title", "tags": "one #two, three"})
@@ -347,7 +347,7 @@ def test_page_can_edit_upload_text_and_keeps_it_from_the_automatic_writer(tmp_pa
 
 
 def test_clip_view_has_what_the_page_draws(tmp_path):
-    from clipper.review import clip_view
+    from clipper.app.review import clip_view
 
     d = _clip(tmp_path, error="12:00:00 draft failed: example")
     v = clip_view(d)
@@ -358,7 +358,7 @@ def test_clip_view_has_what_the_page_draws(tmp_path):
 
 
 def test_page_file_fills_in_title_safely():
-    from clipper.review import page_html
+    from clipper.app.review import page_html
 
     page = page_html('A </script> "title"', True)
     assert "__TITLE__" not in page and "__HAS_PANEL__" not in page
@@ -369,7 +369,7 @@ def test_finished_stream_button_refuses_what_is_not_a_video_link(tmp_path):
     import pytest
 
     from clipper.config import load_config
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
@@ -383,7 +383,7 @@ def test_finished_stream_button_refuses_what_is_not_a_video_link(tmp_path):
 def test_finished_stream_signal_rows_carry_the_stream_second(tmp_path):
     import json
 
-    from clipper.signals import load_signals
+    from clipper.finding.signals import load_signals
 
     p = tmp_path / "signals_vod.jsonl"
     p.write_text("\n".join(json.dumps(r) for r in [{"k": "a", "t": 12.0, "v": -20.5}, {"k": "v", "t": 12.5, "v": 0.3}, {"k": "a", "t": 11.0, "v": -30.0}]), encoding="utf-8")
@@ -392,7 +392,7 @@ def test_finished_stream_signal_rows_carry_the_stream_second(tmp_path):
 
 
 def test_signal_only_moments_are_added_after_the_chat_ones_and_limited():
-    from clipper.signals import add_signal_moments
+    from clipper.finding.signals import add_signal_moments
 
     chat = [{"rank": 1, "peak_s": 1000.0, "start_s": 980.0, "end_s": 1010.0, "score": 4.0, "activity": 30, "messages": 40, "hype": 0, "trigger": "chat"},
             {"rank": 2, "peak_s": 5000.0, "start_s": 4980.0, "end_s": 5010.0, "score": 3.0, "activity": 20, "messages": 25, "hype": 0, "trigger": "chat"}]
@@ -407,7 +407,7 @@ def test_sound_returning_after_silence_is_not_a_loud_moment(tmp_path):
     import json
 
     from clipper.config import load_config
-    from clipper.signals import signal_peaks
+    from clipper.finding.signals import signal_peaks
 
     rows = [{"k": "a", "t": float(t), "v": -90.0} for t in range(0, 300)]           # muted intro
     rows += [{"k": "a", "t": float(t), "v": -25.0} for t in range(300, 2000)]        # normal talking
@@ -420,8 +420,8 @@ def test_sound_returning_after_silence_is_not_a_loud_moment(tmp_path):
 
 
 def test_deleting_a_clip_removes_its_files_and_hides_it(tmp_path):
-    from clipper.review import delete_clip, list_clips
-    from clipper.work import read_json
+    from clipper.app.review import delete_clip, list_clips
+    from clipper.core.work import read_json
 
     d = _clip(tmp_path, error="old")
     (d / "source.mp4").write_bytes(b"x" * 2_000_000)
@@ -440,7 +440,7 @@ def test_two_review_pages_cannot_share_a_port():
 
     import pytest
 
-    from clipper.review import OneAtATimeServer
+    from clipper.app.review import OneAtATimeServer
 
     first = OneAtATimeServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
     try:
@@ -451,8 +451,8 @@ def test_two_review_pages_cannot_share_a_port():
 
 
 def test_caption_words_can_be_fixed_and_removed(tmp_path):
-    from clipper.review import save_words
-    from clipper.work import read_json, write_json
+    from clipper.app.review import save_words
+    from clipper.core.work import read_json, write_json
 
     d = _clip(tmp_path)
     write_json(d / "words.json", [{"word": "helo", "start": 1.0, "end": 1.2, "probability": 0.9}, {"word": "um", "start": 1.3, "end": 1.4}, {"word": "world", "start": 1.5, "end": 1.9}])
@@ -468,7 +468,7 @@ def test_caption_words_can_be_fixed_and_removed(tmp_path):
 def test_caption_style_choice_sets_the_caption_settings():
     import pytest
 
-    from clipper.control import CAPTION_PRESETS, clean_options
+    from clipper.app.control import CAPTION_PRESETS, clean_options
 
     out = clean_options({"caption_preset": "impact"})
     assert out["captions"]["preset"] == "impact" and out["captions"]["font"] == "Impact" and out["captions"]["max_words"] == 2
@@ -480,7 +480,7 @@ def test_caption_style_choice_sets_the_caption_settings():
 def test_finish_reports_progress_and_carries_on_past_a_bad_clip(tmp_path, monkeypatch):
     from clipper import pipeline
     from clipper.config import load_config
-    from clipper.work import write_json
+    from clipper.core.work import write_json
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
@@ -495,7 +495,7 @@ def test_finish_reports_progress_and_carries_on_past_a_bad_clip(tmp_path, monkey
 
 
 def test_approving_an_untouched_clip_keeps_its_draft_video(tmp_path):
-    from clipper.review import apply_edit
+    from clipper.app.review import apply_edit
 
     d = _clip(tmp_path, hook="A hook")
     (d / "final.mp4").write_bytes(b"draft")
@@ -507,8 +507,8 @@ def test_approving_an_untouched_clip_keeps_its_draft_video(tmp_path):
 
 
 def test_an_automatic_step_cannot_undo_what_a_person_decided(tmp_path):
-    from clipper.review import apply_edit
-    from clipper.work import read_json, save_clip
+    from clipper.app.review import apply_edit
+    from clipper.core.work import read_json, save_clip
 
     d = _clip(tmp_path)
     stale = read_json(d / "clip.json")              # the watcher read the clip while making its draft...
@@ -522,9 +522,9 @@ def test_an_automatic_step_cannot_undo_what_a_person_decided(tmp_path):
 def test_the_watcher_never_remakes_a_clip_a_person_decided_about(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from clipper import watch
+    from clipper.streams import watch
     from clipper.config import load_config
-    from clipper.work import write_json
+    from clipper.core.work import write_json
 
     cfg = load_config()
     work = tmp_path / "twitch_1"
@@ -544,7 +544,7 @@ def test_the_watcher_never_remakes_a_clip_a_person_decided_about(tmp_path, monke
 
 
 def test_done_means_videos_made_and_not_edited_since(tmp_path):
-    from clipper.review import videos_made
+    from clipper.app.review import videos_made
 
     d = _clip(tmp_path)
     state = {"status": "approved", "exported": "x.mp4"}
@@ -560,7 +560,7 @@ def test_done_means_videos_made_and_not_edited_since(tmp_path):
 def test_a_silent_clip_does_not_break_the_loudness_step(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
-    from clipper import render
+    from clipper.video import render
 
     silent = '{"input_i" : "-inf", "input_tp" : "-inf", "input_lra" : "0.00", "input_thresh" : "-inf", "target_offset" : "inf"}'
     normal = '{"input_i" : "-23.10", "input_tp" : "-4.20", "input_lra" : "6.00", "input_thresh" : "-33.50", "target_offset" : "0.30"}'
@@ -571,10 +571,11 @@ def test_a_silent_clip_does_not_break_the_loudness_step(monkeypatch, tmp_path):
 
 
 def test_one_clip_that_cannot_be_drawn_does_not_stop_the_others(tmp_path, monkeypatch):
-    from clipper import pipeline, render
+    from clipper import pipeline
+    from clipper.video import render
     from clipper.config import load_config
-    from clipper.tools import ToolError
-    from clipper.work import read_json, write_json
+    from clipper.core.tools import ToolError
+    from clipper.core.work import read_json, write_json
 
     cfg = load_config()
     work = tmp_path / "twitch_1"
@@ -589,7 +590,7 @@ def test_one_clip_that_cannot_be_drawn_does_not_stop_the_others(tmp_path, monkey
             raise ToolError("render failed: example")
         return d / "final.mp4"
 
-    monkeypatch.setattr(pipeline, "open_work", lambda url, cfg: (None, work))
+    monkeypatch.setattr(pipeline.drafts, "open_work", lambda url, cfg: (None, work))
     monkeypatch.setattr(render, "render_clip", fake_render)
     failed: list[str] = []
     made = pipeline.stage_render("x", cfg, failed=failed)
@@ -602,7 +603,7 @@ def test_a_stream_watched_live_is_read_again_once_it_has_ended(tmp_path, monkeyp
 
     from clipper import pipeline
     from clipper.config import load_config
-    from clipper.work import read_json, write_json
+    from clipper.core.work import read_json, write_json
 
     cfg = load_config()
     work = tmp_path / "twitch_9"
@@ -620,11 +621,11 @@ def test_a_stream_watched_live_is_read_again_once_it_has_ended(tmp_path, monkeyp
         (w / "chat.json").write_text("[]", encoding="utf-8")
         return w / "chat.json"
 
-    monkeypatch.setattr(pipeline, "open_work", lambda url, cfg: (SimpleNamespace(url="u", platform="twitch", key="twitch_9"), work))
-    monkeypatch.setattr(pipeline, "fetch_meta", fake_meta)
-    monkeypatch.setattr(pipeline, "fetch_chat", fake_chat)
-    monkeypatch.setattr(pipeline, "load_chat", lambda p: [SimpleNamespace(t=10.0)])
-    monkeypatch.setattr(pipeline, "find_moments", lambda *a, **k: [])
+    monkeypatch.setattr(pipeline.find, "open_work", lambda url, cfg: (SimpleNamespace(url="u", platform="twitch", key="twitch_9"), work))
+    monkeypatch.setattr(pipeline.find, "fetch_meta", fake_meta)
+    monkeypatch.setattr(pipeline.find, "fetch_chat", fake_chat)
+    monkeypatch.setattr(pipeline.find, "load_chat", lambda p: [SimpleNamespace(t=10.0)])
+    monkeypatch.setattr(pipeline.find, "find_moments", lambda *a, **k: [])
     pipeline.stage_find("u", cfg)
     assert asked == ["meta", "chat"]                       # both asked for afresh, not taken from the live session
     assert (work / "chat.watched.json").exists()           # the watcher's partial chat is kept aside, not lost

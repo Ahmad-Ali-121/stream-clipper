@@ -1,0 +1,18 @@
+/* ---------- the setup guide ---------- */
+.suprog{display:flex;align-items:center;gap:0;margin:0 0 18px}
+.suprog button{all:unset;box-sizing:border-box;cursor:pointer;height:30px;min-width:30px;padding:0 9px;text-align:center;border:1px solid var(--line2);border-radius:var(--r);font:600 12.5px/28px var(--mono);color:var(--muted);background:var(--surface)}
+.suprog button+button{margin-left:22px;position:relative}
+.suprog button+button::before{content:"";position:absolute;left:-23px;top:14px;width:22px;height:1px;background:var(--line2)}
+.suprog button.ok{color:#7fdcb0;border-color:#27634a;background:var(--ok-soft)}
+.suprog button.on{color:var(--text);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.suprog button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sukick{font:600 12px var(--ui);color:var(--muted);margin-bottom:4px}
+.sutitle{font:600 22px/1.25 var(--display)!important;margin-bottom:6px}
+.suwhat{color:var(--muted);max-width:62ch;margin-bottom:14px}
+.sustate{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--field)}
+.sustate .dot{margin-top:6px;background:var(--warn)}.sustate.done .dot{background:var(--ok)}.sustate.wait .dot{background:var(--faint)}
+.sustate.done{border-color:#27634a;background:var(--ok-soft)}
+.sunav{margin-top:16px}.sunav .sp{flex:1}
+.sulist{list-style:none;margin:0 0 4px;padding:0}
+.sulist li{display:grid;grid-template-columns:12px 1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.sulist li:first-child{border-top:0}
+.sulist small{color:var(--muted)}

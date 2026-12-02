@@ -7,9 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from clipper import pipeline, plain, tools
+from clipper import pipeline
+
+from clipper.core import plain, tools
 from clipper.config import Config, load_config
-from clipper.work import read_json, update_clip, write_json
+from clipper.core.work import read_json, update_clip, write_json
 
 
 def _cfg(tmp_path, mode="off", ab=False):
@@ -32,18 +34,18 @@ def _clip(tmp_path, cid="0h01m00s", **more):
 
 @pytest.fixture
 def quiet(monkeypatch):
-    from clipper import compose, render
+    from clipper.video import compose, render
 
     monkeypatch.setattr(render, "render_clip", lambda d, cfg, **k: d / k.get("out_name", "final.mp4"))
     monkeypatch.setattr(compose, "explained", lambda d, cfg, **k: d / "explained.mp4")
-    monkeypatch.setattr(pipeline, "write_clip_copy", lambda d, state, cfg: state)
+    monkeypatch.setattr(pipeline.finish, "write_clip_copy", lambda d, state, cfg: state)
 
 
 # ---- clip state ----
 
 def test_a_stop_during_the_thumbnail_leaves_the_clip_finished_not_stuck(tmp_path, quiet, monkeypatch):
-    from clipper import thumbs
-    from clipper.review import videos_made
+    from clipper.video import thumbs
+    from clipper.app.review import videos_made
 
     d = _clip(tmp_path)
     cfg = _cfg(tmp_path, mode="frame")
@@ -58,7 +60,7 @@ def test_a_stop_during_the_thumbnail_leaves_the_clip_finished_not_stuck(tmp_path
 
 
 def test_a_clip_marked_half_made_with_nothing_left_to_make_is_released(tmp_path, quiet):
-    from clipper.review import videos_made
+    from clipper.app.review import videos_made
 
     d = _clip(tmp_path)
     cfg = _cfg(tmp_path)
@@ -80,7 +82,7 @@ def test_a_damaged_clip_file_is_not_replaced_by_a_few_keys(tmp_path):
 
 
 def test_making_the_same_own_piece_again_keeps_its_trim(tmp_path):
-    from clipper.sources import parse_source
+    from clipper.core.sources import parse_source
 
     source = parse_source("https://www.twitch.tv/videos/123")
     work = tmp_path / "work" / "twitch_123"
@@ -97,7 +99,8 @@ def test_making_the_same_own_piece_again_keeps_its_trim(tmp_path):
 # ---- the tracker ----
 
 def test_refreshing_views_does_not_undo_what_was_logged_meanwhile(tmp_path, monkeypatch):
-    from clipper import fetch, tracker
+    from clipper.posting import tracker
+    from clipper.streams import fetch
 
     first = tracker.add(tmp_path, {"clip": "a/1", "url": "https://youtu.be/aaaaaaaaaaa"})
     monkeypatch.setattr(fetch, "_ytdlp", lambda cfg: ["yt-dlp"])
@@ -114,7 +117,7 @@ def test_refreshing_views_does_not_undo_what_was_logged_meanwhile(tmp_path, monk
 
 
 def test_tracker_numbers_must_be_ordinary_numbers(tmp_path):
-    from clipper import tracker
+    from clipper.posting import tracker
 
     row = tracker.add(tmp_path, {"clip": "a/1"})
     for field in ("views", "payout"):
@@ -127,7 +130,7 @@ def test_tracker_numbers_must_be_ordinary_numbers(tmp_path):
 # ---- campaign files ----
 
 def test_a_campaign_file_with_one_value_instead_of_a_list_is_read_as_that_one_value(tmp_path):
-    from clipper.brief import ClipInfo, check_clip, load_brief, source_allowed
+    from clipper.posting.brief import ClipInfo, check_clip, load_brief, source_allowed
 
     f = tmp_path / "c.yaml"
     f.write_text("name: X\nrequired_tags: '#ad'\nallowed_sources: twitch.tv/lacy\nmax_duration_s: '60'\n", encoding="utf-8")
@@ -158,7 +161,7 @@ def test_a_tool_installed_after_it_was_missed_is_found_without_a_restart(tmp_pat
 
 
 def test_the_graphics_encoder_failing_falls_back_to_the_processor(tmp_path, monkeypatch):
-    from clipper import hw
+    from clipper.core import hw
 
     monkeypatch.setattr(hw, "encoder", lambda cfg: "h264_nvenc")
     seen = []
@@ -182,7 +185,7 @@ def test_the_graphics_encoder_failing_falls_back_to_the_processor(tmp_path, monk
 # ---- live watching ----
 
 def test_chat_coming_back_after_an_outage_is_not_a_moment(tmp_path):
-    from clipper.watch import new_moments
+    from clipper.streams.watch import new_moments
 
     lines = []
     for start in list(range(7200, 7600, 10)) + list(range(7800, 8200, 10)):  # steady chat, unread from 7600 to 7800
@@ -198,7 +201,7 @@ def test_chat_coming_back_after_an_outage_is_not_a_moment(tmp_path):
 def test_one_failed_live_check_does_not_end_the_watch():
     import inspect
 
-    from clipper import watch
+    from clipper.streams import watch
 
     loop = inspect.getsource(watch)
     assert "w.not_live < 1" in loop and "asking once more in a minute" in loop
@@ -215,7 +218,7 @@ def test_one_failed_live_check_does_not_end_the_watch():
 
 
 def test_the_live_copy_is_swept_and_each_buffer_has_a_folder_of_its_own(tmp_path, monkeypatch):
-    from clipper import buffer
+    from clipper.streams import buffer
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)
@@ -247,7 +250,7 @@ def test_the_live_copy_is_swept_and_each_buffer_has_a_folder_of_its_own(tmp_path
 def test_the_stop_button_removes_what_the_watcher_could_not():
     import inspect
 
-    from clipper import control
+    from clipper.app import control
 
     # after Stop, when the watcher died by itself, and when the program starts
     for where in (control.Control.stop_watch, control.Control._notice_death, control.Control.__init__):
@@ -285,14 +288,14 @@ def test_the_page_shows_each_logs_newest_error_and_leaves_ordinary_lines_alone()
     import clipper
 
     page = clipper.page_source()
-    for piece in ("lastBad(s.watch_log)", "lastBad(s.finish_log)", "lastBad(s.run_log)", "(READY|INFO) ", "el._shown===key", "trackerLater"):
+    for piece in ("lastBad(s.watch_log)", "lastBad(s.finish_log)", "lastBad(s.run_log)", "(READY |INFO |left for later )", "el._shown===key", "trackerLater"):
         assert piece in page, piece
 
 
 # ---- the page's server ----
 
 def _server(tmp_path, monkeypatch):
-    from clipper import control, health, review
+    from clipper.app import control, health, review
 
     # The page's first answer starts a full setup check (a trial load of the speech model) and asks GitHub for updates.
     # Neither belongs in a test: one is heavy and outlives the test, the other needs the internet.
@@ -356,7 +359,7 @@ def test_the_server_only_answers_under_its_own_name_and_keeps_two_uploads_apart(
 # ---- the six that were left after the first round ----
 
 def test_the_assistant_does_nothing_by_itself_that_the_person_did_not_ask_for():
-    from clipper import help as h
+    from clipper.app import help as h
 
     listed = [{"key": "channels", "kind": "box", "label": "Channels", "where": "step 1", "now": "", "choices": "", "yours": False},
               {"key": "b-watch", "kind": "button", "label": "Start watching", "where": "step 1", "now": "", "choices": "", "yours": False},
@@ -395,7 +398,7 @@ def test_the_assistant_does_nothing_by_itself_that_the_person_did_not_ask_for():
 def test_only_the_picture_asked_for_ends_the_wait_for_chatgpt(tmp_path, monkeypatch):
     import os
 
-    from clipper import thumbs
+    from clipper.video import thumbs
 
     d = _clip(tmp_path)
     cfg = _cfg(tmp_path)
@@ -422,7 +425,7 @@ def test_only_the_picture_asked_for_ends_the_wait_for_chatgpt(tmp_path, monkeypa
 
 
 def test_the_narrator_is_listened_to_in_english_whatever_the_stream_speaks(tmp_path, monkeypatch):
-    from clipper import compose, transcribe
+    from clipper.video import compose, transcribe
 
     cfg = _cfg(tmp_path)
     cfg.transcribe.language = "ur"
@@ -441,7 +444,7 @@ def test_the_narrator_is_listened_to_in_english_whatever_the_stream_speaks(tmp_p
 def test_two_programs_cannot_write_one_clip_at_the_same_instant(tmp_path):
     import os
 
-    from clipper.work import clip_lock
+    from clipper.core.work import clip_lock
 
     f = tmp_path / "clip.json"
     write_json(f, {"id": "x", "a": 0})
@@ -483,7 +486,7 @@ def test_a_helper_that_outlives_its_tool_is_ended_with_it(tmp_path):
 
 
 def test_kick_notes_the_stretch_of_chat_it_could_not_read(tmp_path, monkeypatch):
-    from clipper import kick
+    from clipper.streams import kick
 
     r = kick.KickChatReader("name", 1, tmp_path / "chat.json", 1000.0)
     looks = iter([(False, []), (True, [])])  # a good look, then one that could not catch up
@@ -503,7 +506,7 @@ def test_kick_notes_the_stretch_of_chat_it_could_not_read(tmp_path, monkeypatch)
 # ---- found by the second look at the fixes ----
 
 def test_a_box_edit_during_a_render_counts_as_an_edit(tmp_path):
-    from clipper.render import _edit_mark
+    from clipper.video.render import _edit_mark
 
     d = _clip(tmp_path)
     before = _edit_mark(d)
@@ -517,7 +520,7 @@ def test_a_box_edit_during_a_render_counts_as_an_edit(tmp_path):
 
 
 def test_only_the_encoders_own_failure_falls_back_to_the_processor(monkeypatch):
-    from clipper import hw
+    from clipper.core import hw
 
     monkeypatch.setattr(hw, "encoder", lambda cfg: "h264_qsv")
     tried = []
@@ -533,7 +536,7 @@ def test_only_the_encoders_own_failure_falls_back_to_the_processor(monkeypatch):
 
 
 def test_a_deleted_piece_asked_for_again_starts_whole(tmp_path):
-    from clipper.sources import parse_source
+    from clipper.core.sources import parse_source
 
     source = parse_source("https://www.twitch.tv/videos/123")
     work = tmp_path / "work" / "twitch_123"
@@ -562,7 +565,7 @@ def test_a_lock_left_behind_holds_nobody_up_for_long(tmp_path):
 
 
 def test_an_edit_to_a_clip_that_does_not_exist_leaves_no_folder(tmp_path):
-    from clipper.review import apply_edit
+    from clipper.app.review import apply_edit
 
     work = tmp_path / "work" / "twitch_1"
     (work / "clips").mkdir(parents=True)
@@ -572,7 +575,7 @@ def test_an_edit_to_a_clip_that_does_not_exist_leaves_no_folder(tmp_path):
 
 
 def test_a_short_chat_break_does_not_cost_the_moments_after_it(tmp_path):
-    from clipper.watch import new_moments
+    from clipper.streams.watch import new_moments
 
     lines = []
     for start in range(7200, 8200, 10):  # steady chat, of which 25 seconds went unread
@@ -588,7 +591,7 @@ def test_a_short_chat_break_does_not_cost_the_moments_after_it(tmp_path):
 def test_reading_that_simply_reached_the_end_is_not_a_fault():
     import inspect
 
-    from clipper import streamread
+    from clipper.finding import streamread
 
     code = inspect.getsource(streamread)
     assert "and (err or proc.returncode not in (0, None))" in code
@@ -615,7 +618,7 @@ def test_what_the_program_and_the_services_really_say_gets_the_right_words():
 
 
 def test_two_clips_without_a_title_keep_their_own_files(tmp_path):
-    from clipper.post import export_clip
+    from clipper.posting.post import export_clip
 
     ready = tmp_path / "ready"
     made = []
@@ -641,8 +644,8 @@ def test_one_damaged_clip_does_not_stop_the_drafts_of_the_others(tmp_path, monke
     bad = _clip(tmp_path, cid="0h02m00s")
     (bad / "clip.json").write_text("{ damaged", encoding="utf-8")
     work = tmp_path / "work" / "twitch_1"
-    monkeypatch.setattr(pipeline, "open_work", lambda url, cfg: (None, work))
-    from clipper import render
+    monkeypatch.setattr(pipeline.drafts, "open_work", lambda url, cfg: (None, work))
+    from clipper.video import render
 
     seen = []
     monkeypatch.setattr(render, "render_clip", lambda d, cfg, **k: (seen.append(d.name), d / "final.mp4")[1])
@@ -652,7 +655,7 @@ def test_one_damaged_clip_does_not_stop_the_drafts_of_the_others(tmp_path, monke
 
 
 def test_the_cut_boxes_take_an_edge_and_refuse_an_empty_box_in_plain_words(tmp_path):
-    from clipper.review import apply_edit
+    from clipper.app.review import apply_edit
 
     d = _clip(tmp_path, fetch_start_s=317.1, fetch_end_s=362.1, start_s=320, end_s=360, status="candidate")
     work = tmp_path / "work" / "twitch_1"
@@ -667,8 +670,8 @@ def test_the_cut_boxes_take_an_edge_and_refuse_an_empty_box_in_plain_words(tmp_p
 def test_the_last_seconds_right_after_the_watch_began_are_cut_from_what_is_held(tmp_path):
     import inspect
 
-    from clipper import buffer, watch
-    from clipper.watch import asked_moment
+    from clipper.streams import buffer, watch
+    from clipper.streams.watch import asked_moment
 
     cfg = Config()
     cfg.paths.data_dir = str(tmp_path)
@@ -694,7 +697,7 @@ def test_the_last_seconds_right_after_the_watch_began_are_cut_from_what_is_held(
 def test_chat_is_measured_against_real_chat_across_a_break(tmp_path):
     import random
 
-    from clipper.watch import new_moments
+    from clipper.streams.watch import new_moments
 
     random.seed(7)
     for gap in (60, 140, 149, 300):

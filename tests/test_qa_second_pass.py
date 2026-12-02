@@ -9,7 +9,7 @@ from clipper.config import load_config
 
 
 def test_round_brackets_are_speech_and_a_bracket_with_punctuation_still_closes():
-    from clipper.ytcaptions import parse_json3
+    from clipper.streams.ytcaptions import parse_json3
 
     def words(*lines):
         return [w["word"] for w in parse_json3({"events": [{"tStartMs": i * 4000, "dDurationMs": 3000, "segs": [{"utf8": t}]} for i, t in enumerate(lines)]})]
@@ -20,7 +20,7 @@ def test_round_brackets_are_speech_and_a_bracket_with_punctuation_still_closes()
 
 
 def test_a_moment_keeps_what_found_it_when_more_signals_are_added():
-    from clipper.signals import add_signal_moments
+    from clipper.finding.signals import add_signal_moments
 
     base = {"activity": 0, "messages": 0, "score": 4.0}
     found = [{**base, "peak_s": 500.0, "start_s": 480, "end_s": 510, "trigger": "chat+audio", "rank": 1},
@@ -31,7 +31,7 @@ def test_a_moment_keeps_what_found_it_when_more_signals_are_added():
 
 
 def test_the_look_only_changes_when_something_visible_changes(tmp_path):
-    from clipper.render import look_signature
+    from clipper.video.render import look_signature
 
     cfg = load_config()
     cfg.brand.logo = cfg.brand.music = cfg.brand.outro_text = ""
@@ -56,7 +56,7 @@ def test_the_look_only_changes_when_something_visible_changes(tmp_path):
 
 def test_older_drafts_are_judged_by_the_record_they_carry():
     from clipper.pipeline import _look_changed
-    from clipper.render import look_signature, look_signature_v1
+    from clipper.video.render import look_signature, look_signature_v1
 
     cfg = load_config()
     assert not _look_changed({"look2_used": look_signature(cfg)}, cfg)
@@ -66,7 +66,7 @@ def test_older_drafts_are_judged_by_the_record_they_carry():
 
 
 def test_a_tall_video_is_fitted_into_the_blurred_layout_not_squashed():
-    from clipper.render import layout_filter
+    from clipper.video.render import layout_filter
 
     r = replace(load_config().render, game=[])
     tall = layout_filter(1080, 2400, r, "blur")
@@ -75,7 +75,7 @@ def test_a_tall_video_is_fitted_into_the_blurred_layout_not_squashed():
 
 
 def test_excited_phrases_end_where_a_word_ends():
-    from clipper import said
+    from clipper.finding import said
 
     plain = [{"start": i * 0.4, "word": w} for i, w in enumerate("so what the first thing we do is get into the car oh nothing happened oh many times".split())]
     assert said.strength(plain, 30) < 2
@@ -84,7 +84,7 @@ def test_excited_phrases_end_where_a_word_ends():
 
 
 def test_chatbot_answers_in_a_code_fence_and_with_odd_hyphens_are_read():
-    from clipper.words import parse_answers
+    from clipper.video.words import parse_answers
 
     fenced = '```json\n[{"start": "10:00", "end": "10:40", "title": "x"}]\n```'
     assert parse_answers(fenced)["moments"] == [{"start_s": 600.0, "end_s": 640.0, "title": "x"}]
@@ -92,7 +92,7 @@ def test_chatbot_answers_in_a_code_fence_and_with_odd_hyphens_are_read():
 
 
 def test_the_hype_meter_survives_a_pause_in_its_readings():
-    from clipper.watch import hype
+    from clipper.streams.watch import hype
 
     now = 1000.0
     samples = [(now - 300 + i * 6, i * 6) for i in range(40)] + [(now, 300)]  # one message a second; the last-but-one reading is 66 s old
@@ -100,8 +100,8 @@ def test_the_hype_meter_survives_a_pause_in_its_readings():
 
 
 def test_a_damaged_decisions_record_is_never_written_over_with_less(tmp_path, caplog):
-    from clipper.review import apply_edit
-    from clipper.work import LEDGER, restore_decisions
+    from clipper.app.review import apply_edit
+    from clipper.core.work import LEDGER, restore_decisions
 
     work = tmp_path / "work" / "twitch_1"
     for cid in ("0h00m10s", "0h00m50s"):
@@ -120,7 +120,7 @@ def test_a_damaged_decisions_record_is_never_written_over_with_less(tmp_path, ca
 
 def test_an_own_clip_does_not_take_over_a_found_clips_folder(tmp_path):
     from clipper.pipeline import _own_drafts
-    from clipper.sources import Source
+    from clipper.core.sources import Source
 
     found = tmp_path / "clips" / "0h12m30s"
     found.mkdir(parents=True)
@@ -132,7 +132,7 @@ def test_an_own_clip_does_not_take_over_a_found_clips_folder(tmp_path):
 
 
 def test_a_box_starting_in_the_last_sliver_of_the_picture_is_refused():
-    from clipper.review import clean_box
+    from clipper.app.review import clean_box
 
     with pytest.raises(ValueError, match="outside the picture"):
         clean_box([0.9996, 0.5, 0.04, 0.04], "face")

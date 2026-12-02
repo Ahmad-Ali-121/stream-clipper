@@ -1,4 +1,4 @@
-from clipper.streamread import add_ai_moments, clean_picks, read_rows, transcript_lines
+from clipper.finding.streamread import add_ai_moments, clean_picks, read_rows, transcript_lines
 
 
 def test_speech_is_grouped_into_timed_lines():

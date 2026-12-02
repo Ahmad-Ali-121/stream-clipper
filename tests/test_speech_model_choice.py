@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import control, health, setupguide
+from clipper.app import control, health, setupguide
 from clipper.config import load_config
 
 PAGE = clipper.page_source()
@@ -63,5 +63,5 @@ def test_the_settings_page_offers_best_or_fast():
     for piece in ('<select id="l-model" onchange="saveModel()">', '<option value="large-v3-turbo">Best:', '<option value="small">Fast:',
                   "act('/api/options',{speech_model:val('l-model')})", "This speech model is not on this computer yet.", "modelDraw(s);"):
         assert piece in PAGE, piece
-    ct = (Path(clipper.__file__).parent / "control.py").read_text(encoding="utf-8")
+    ct = (Path(clipper.__file__).parent / "app" / "control" / "panel.py").read_text(encoding="utf-8")
     assert '"speech_model": cfg.transcribe.model, "speech_model_there":' in ct

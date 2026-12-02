@@ -1,6 +1,6 @@
 import pytest
 
-from clipper import health
+from clipper.app import health
 
 
 def test_summary_counts_what_needs_attention():
@@ -12,7 +12,7 @@ def test_summary_counts_what_needs_attention():
 
 
 def test_quick_checks_name_what_is_missing_and_how_to_fix_it(tmp_path, monkeypatch):
-    from clipper import tools
+    from clipper.core import tools
     from clipper.config import load_config
 
     cfg = load_config()
@@ -27,9 +27,10 @@ def test_quick_checks_name_what_is_missing_and_how_to_fix_it(tmp_path, monkeypat
 
 
 def test_a_speech_model_that_cannot_load_is_an_error_not_a_crash(tmp_path, monkeypatch):
-    from clipper import hw, transcribe
+    from clipper.core import hw
+    from clipper.video import transcribe
     from clipper.config import load_config
-    from clipper.tools import ToolError
+    from clipper.core.tools import ToolError
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
@@ -45,9 +46,11 @@ def test_a_pc_without_the_speech_library_gets_a_reason_not_a_crash(tmp_path, mon
     the installer stopped on a page of code instead of naming the missing part)."""
     import sys
 
-    from clipper import hw, transcribe
+    from clipper.core import hw
+
+    from clipper.video import transcribe
     from clipper.config import load_config
-    from clipper.tools import ToolError
+    from clipper.core.tools import ToolError
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)
@@ -75,7 +78,7 @@ def test_setup_names_the_missing_windows_runtime_even_when_it_stops_early():
 def test_the_windows_runtime_is_only_run_when_microsoft_signed_it():
     """setup installs Microsoft's Visual C++ runtime by itself (Ahmad, 2026-11-26). A downloaded program is run with
     administrator rights there, so the order matters: signature first, and Microsoft's address is the only one fetched."""
-    from clipper import hw
+    from clipper.core import hw
     from clipper.config import PROJECT_ROOT
 
     text = (PROJECT_ROOT / "install-vc-runtime.ps1").read_text(encoding="utf-8")
@@ -89,7 +92,7 @@ def test_the_windows_runtime_is_only_run_when_microsoft_signed_it():
 
 
 def test_the_set_up_page_offers_to_install_the_windows_runtime():
-    from clipper import setupguide
+    from clipper.app import setupguide
 
     items = [{"id": k, "name": k, "state": "ok"} for k in ("ffmpeg", "TwitchDownloaderCLI", "face", "voice")]
     items.append({"id": "runtime", "name": "Windows C++ runtime (captions need it)", "state": "bad", "fix": "x"})
@@ -102,7 +105,7 @@ def test_restart_warning_follows_the_code_not_file_dates(tmp_path, monkeypatch):
     import os
     import time
 
-    from clipper import review
+    from clipper.app import review
 
     before = review.code_stamp()
     target = next(iter(sorted(review.Path(review.__file__).parent.glob("*.py"))))
@@ -116,7 +119,7 @@ def test_restart_warning_follows_the_code_not_file_dates(tmp_path, monkeypatch):
 
 def test_a_copy_started_from_a_terminal_says_how_to_restart(tmp_path, monkeypatch):
     from clipper.config import load_config
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     cfg = load_config()
     cfg.paths.data_dir = str(tmp_path)

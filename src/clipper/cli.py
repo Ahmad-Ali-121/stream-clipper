@@ -10,12 +10,12 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import __version__
-from .brief import ClipInfo, check_clip, load_brief, passes
-from .captions import build_ass, words_from_json
-from .chat import ChatFormatError, load_chat
-from .tools import ToolError
+from .posting.brief import ClipInfo, check_clip, load_brief, passes
+from .video.captions import build_ass, words_from_json
+from .streams.chat import ChatFormatError, load_chat
+from .core.tools import ToolError
 from .config import ConfigError, load_config
-from .moments import find_moments, format_time
+from .finding.moments import find_moments, format_time
 
 log = logging.getLogger("clipper")
 
@@ -133,14 +133,14 @@ def _cmd_render(args: argparse.Namespace) -> int:
 
 def _cmd_review(args: argparse.Namespace) -> int:
     from .pipeline import open_work
-    from .review import serve
-    from .work import read_json
+    from .app.review import serve
+    from .core.work import read_json
 
     cfg = load_config(args.config)
     # The page never downloads the speech model behind the person's back: it and every job it starts ask first (health.captions_blocked).
     import os
 
-    from .health import ASK_FIRST
+    from .app.health import ASK_FIRST
 
     os.environ[ASK_FIRST] = "1"
     if args.url:
@@ -169,7 +169,7 @@ def _cmd_write(args: argparse.Namespace) -> int:
 
 
 def _cmd_tags(args: argparse.Namespace) -> int:
-    from .trends import trending
+    from .writing.trends import trending
 
     for r in trending(args.seeds, load_config(args.config), top=args.top):
         print(f"{r['tag']:<28} used by {r['videos']:>3} top Shorts   score {r['score']}")
@@ -192,7 +192,7 @@ def _cmd_top(args: argparse.Namespace) -> int:
 
 
 def _cmd_hardware(args: argparse.Namespace) -> int:
-    from . import hw
+    from .core import hw
 
     cfg = load_config(args.config)
     info = hw.detect(cfg, refresh=args.refresh)
@@ -208,7 +208,7 @@ def _cmd_hardware(args: argparse.Namespace) -> int:
 
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
-    from . import hw
+    from .core import hw
 
     return 0 if hw.doctor(load_config(args.config)) else 1
 
@@ -237,9 +237,9 @@ def _cmd_post(args: argparse.Namespace) -> int:
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
-    from . import progress
+    from .core import progress
     from .pipeline import stage_run
-    from .signals import MODES, parse_mode
+    from .finding.signals import MODES, parse_mode
 
     cfg = load_config(args.config)
     measured = any(MODES[parse_mode(args.signals or cfg.moments.signals)])
@@ -257,20 +257,20 @@ def _cmd_range(args: argparse.Namespace) -> int:
 
     start = parse_clock(args.start)
     end = parse_clock(args.end) if args.end else (start + parse_clock(args.length) if args.length else None)
-    from . import progress
+    from .core import progress
 
     progress.begin([("download", "Downloading the part", 1)])
     out = stage_range(args.source, load_config(args.config), start_s=start, end_s=end)
     progress.finish()
     print(f"READY  {out}")
-    print("Open the Cutting board on the review page to mark the cuts.")
+    print("The part is downloaded. Mark the cuts on the Cutting board.")
     return 0
 
 
 def _cmd_cut(args: argparse.Namespace) -> int:
     from .pipeline import parse_clock, stage_cut
 
-    from . import progress
+    from .core import progress
 
     if args.range:
         from .pipeline import stage_cut_range
@@ -284,7 +284,7 @@ def _cmd_cut(args: argparse.Namespace) -> int:
         progress.finish()
         for video in made:
             print(f"DRAFT  {video}")
-        print(f"{len(made)} draft(s) ready. Review them on the page.")
+        print("1 draft is ready to review." if len(made) == 1 else f"{len(made)} drafts are ready to review.")
         return 0
     if args.ranges:
         from .pipeline import stage_cut_list
@@ -296,7 +296,7 @@ def _cmd_cut(args: argparse.Namespace) -> int:
         progress.finish()
         for video in made:
             print(f"DRAFT  {video}")
-        print(f"{len(made)} draft(s) ready. Review them on the page.")
+        print("1 draft is ready to review." if len(made) == 1 else f"{len(made)} drafts are ready to review.")
         return 0
     start = parse_clock(args.start)
     end = parse_clock(args.end) if args.end else (start + parse_clock(args.length) if args.length else None)
@@ -307,13 +307,13 @@ def _cmd_cut(args: argparse.Namespace) -> int:
     progress.finish()
     for video in made:
         print(f"DRAFT  {video}")
-    print(f"{len(made)} draft(s) ready. Review them on the page.")
+    print("1 draft is ready to review." if len(made) == 1 else f"{len(made)} drafts are ready to review.")
     return 0
 
 
 def _cmd_status(args: argparse.Namespace) -> int:
     from .pipeline import open_work, select_clips
-    from .work import read_json
+    from .core.work import read_json
 
     _source, work = open_work(args.url, load_config(args.config))
     for d in select_clips(work):
@@ -324,11 +324,11 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 
 def _cmd_watch(args: argparse.Namespace) -> int:
-    from .watch import watch
+    from .streams.watch import watch
 
     import sys
 
-    from .signals import ask_mode, parse_mode
+    from .finding.signals import ask_mode, parse_mode
 
     cfg = load_config(args.config)
     if args.mode:
@@ -492,6 +492,12 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
+    if getattr(args, "config", None):
+        # The page re-reads its settings after every change, and starts its jobs as programs of their own. Both look for
+        # the settings file by this name, so a file given with --config has to be said here or it is forgotten after the start.
+        import os
+
+        os.environ["CLIPPER_CONFIG"] = str(Path(args.config).resolve())
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -504,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
         faulthandler.enable()  # a crash inside a native library prints where it happened instead of exiting silently
     except (OSError, ValueError) as e:  # no real error stream to write to (output captured by another program)
         log.debug("crash traces are off: %s", e)
-    from .fetch import NoChatError
+    from .streams.fetch import NoChatError
     from .pipeline import PipelineError
 
     try:

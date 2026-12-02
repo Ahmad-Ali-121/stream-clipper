@@ -1,0 +1,123 @@
+/* ---------- my clips: a grid of tiles; one tile opens into the editor ---------- */
+.filters{display:flex;gap:0;flex-wrap:wrap;align-items:center}
+.chipbtn{border:0;background:none;height:34px;padding:0 13px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;text-decoration:none;display:inline-flex;align-items:center}
+.chipbtn:hover{color:var(--text)}
+.chipbtn.on{color:var(--text);border-bottom-color:var(--accent)}
+.chipbtn i{font:600 11.5px var(--mono);font-style:normal;margin-left:7px;padding:0 5px;border-radius:3px;background:var(--surface2);color:var(--muted)}
+.chipbtn.on i{background:var(--accent-soft);color:var(--accent-hi)}
+.chipbtn.minor{font-weight:500}
+.chipbtn.act{height:28px;margin-left:10px;border:1px solid var(--line2);border-radius:var(--r);background:var(--surface2);color:var(--text)}
+.listbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
+.listbar .sp{flex:1}.listbar input[type=text]{width:220px;height:30px}
+.sortrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:-4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:12.5px;color:var(--muted)}
+.sortrow select{width:auto;height:28px;margin-left:6px}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px;align-items:start}
+.clip{position:relative;display:flex;flex-direction:column;overflow:hidden;border-top:2px solid var(--line2)}
+.clip[data-status=approved]{border-top-color:var(--ok)}.clip[data-status=done]{border-top-color:var(--muted)}.clip[data-status=pending]{border-top-color:var(--warn)}.clip[data-status=rejected]{border-top-color:var(--bad)}
+.clip[data-status=rejected]:not(.open){opacity:.62}
+.clip.cur:not(.open){outline:2px solid var(--accent);outline-offset:2px}
+.clips[data-filter=candidate] .clip:not([data-status=candidate]),.clips[data-filter=approved] .clip:not([data-status=approved]),.clips[data-filter=rejected] .clip:not([data-status=rejected]),
+.clips[data-filter=pending] .clip:not([data-status=pending]),.clips[data-filter=done] .clip:not([data-status=done]){display:none}
+/* the bin: deleted clips wait there and show nowhere else, not even under All */
+.clips[data-filter=bin] .clip:not([data-status=bin]),.clips:not([data-filter=bin]) .clip[data-status=bin]{display:none}
+.clip[data-status=bin]:not(.open){opacity:.72}.clip[data-status=bin]{border-top-color:var(--faint)}
+.keyin{display:flex;gap:6px;align-items:center}.keyin input{flex:1;min-width:0}
+.vid{position:relative;background:#000}
+.vid video{width:100%;aspect-ratio:9/16;background:#000;display:block;cursor:pointer}
+.vid .none{aspect-ratio:9/16;display:grid;place-items:center;text-align:center;color:var(--muted);padding:16px;font-size:12.5px;background:var(--field)}
+.vid small{display:none}
+.vid .score,.vid .dur{position:absolute;top:8px;font:600 11.5px/20px var(--mono);padding:0 6px;border-radius:3px;background:rgba(10,11,13,.82);color:var(--text);pointer-events:none}
+.vid .score{left:8px}.vid .dur{right:8px}
+.vid .score.good{background:var(--ok);color:#06140d}.vid .score.meh{color:var(--muted)}
+.vtabs{display:none}
+.tile{padding:10px 11px 11px;display:flex;flex-direction:column;gap:5px;min-height:136px}
+.tt{all:unset;cursor:pointer;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.tt:hover{color:var(--accent-hi)}.tt:focus-visible{outline:2px solid var(--accent)}
+.tm{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden}
+.tm .who{overflow:hidden;text-overflow:ellipsis}
+.newtag{font:700 10px/16px var(--mono);letter-spacing:.06em;padding:0 5px;border-radius:3px;background:var(--accent);color:var(--accent-ink)}
+.tprob{font-size:12px;color:var(--bad)}
+.tstat{display:none;font-size:11.5px;color:var(--muted)}.clips[data-filter=all] .tstat{display:block}  /* under All every tile says which list it is in */
+.tfound{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ta{display:flex;gap:6px;margin-top:auto}
+.ta .btn{flex:1;height:30px;padding:0 6px;font-size:12.5px;min-width:0}
+/* three buttons (Approve, Reject, Edit) on a narrow tile: words only, each as wide as its word needs, so none is cut */
+.ta .btn:first-child:nth-last-child(3),.ta .btn:first-child:nth-last-child(3)~.btn{flex:1 1 auto}
+.ta .btn:first-child:nth-last-child(3) svg,.ta .btn:first-child:nth-last-child(3)~.btn svg{display:none}
+.ta .btn.icon{flex:none;width:30px}
+.edhead,.info{display:none}
+/* the editor: the same card, opened over the page */
+body.editing{overflow:hidden}
+/* a problem must be seen from inside a clip's editor too, which covers the page */
+body.editing #errbox{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9;margin:0;width:min(760px,92vw);max-height:40vh;overflow:auto;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+.clip.open{display:grid!important;position:fixed;inset:0;z-index:7;border:0;border-radius:0;background:var(--bg);overflow:auto;
+  grid-template-columns:minmax(240px,330px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 26px;padding:0 28px 28px;align-content:start}
+.clip.open .tile,.clip.open .vid .score,.clip.open .vid .dur{display:none}
+.clip.open .edhead{display:flex;grid-column:1/-1;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0;margin-bottom:18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.edhead h3{font:600 18px/1.25 var(--display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+.edhead .sp{flex:1}
+.clip.open .vid{align-self:start;position:sticky;top:78px;background:none}
+.clip.open .vid video{border-radius:var(--r2);max-height:max(220px,calc(100vh - 244px));cursor:default}
+.clip.open .vid .none{border-radius:var(--r2);border:1px dashed var(--line2)}
+.clip.open .vid small{display:block;margin-top:8px;color:var(--muted);font-size:12px;text-align:center}
+.clip.open .vtabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.vtabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:4px;height:26px;padding:0 9px;font-size:12px;cursor:pointer}
+.vtabs button.on{background:var(--surface3);border-color:var(--line2);color:var(--text)}
+/* what of the stream's picture the clip shows: one click, under the player */
+.frow{display:none}
+.clip.open .frow{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px}
+.frow span{font-size:12px;color:var(--muted);margin-right:4px}
+.frow button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:4px;height:26px;padding:0 9px;font-size:12px;cursor:pointer}
+.frow button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.frow button:disabled{opacity:.55;cursor:default}
+/* selecting several clips: a tick box on every tile, and a bar with what can be done to the ticked ones */
+.pk{display:none}
+#clips.selecting .clip:not(.open) .pk{display:flex;position:absolute;left:8px;top:8px;z-index:3;width:28px;height:28px;align-items:center;justify-content:center;background:rgba(10,11,13,.85);border:1px solid var(--line2);border-radius:5px;cursor:pointer}
+#clips.selecting .clip:not(.open) .pk input{width:17px;height:17px;margin:0;accent-color:var(--accent);cursor:pointer}
+#clips.selecting .clip:not(.open) .vid .score{display:none}
+#clips.selecting .clip:not(.open) .vid{cursor:pointer}
+#clips.selecting .clip:not(.open):has(.pk input:checked){outline:2px solid var(--accent);outline-offset:-2px}
+.bulkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-6px 0 14px;padding:10px 12px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r2);position:sticky;top:8px;z-index:5}
+.bulkbar .sp{flex:1}.bulkbar b{font-size:13px;margin-right:4px}.bulkbar select{height:32px;width:auto;max-width:270px}
+#b-select.on{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.clip.open .info{display:block;min-width:0;max-width:860px}
+@media (max-width:820px){.clip.open{grid-template-columns:1fr;padding:0 14px 24px}.clip.open .vid{position:static;max-width:300px}}
+.badge{padding:0 8px;border-radius:3px;font:600 11.5px/22px var(--ui);background:var(--surface2);border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.clip[data-status=approved] .badge{background:var(--ok-soft);border-color:#27634a;color:#7fdcb0}
+.clip[data-status=rejected] .badge{background:var(--bad-soft);border-color:#6a2a2c;color:#f19a9b}
+.clip[data-status=pending] .badge{background:var(--warn-soft);border-color:#6b5320;color:#ecc375}
+.when{color:var(--muted);font-size:12.5px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
+.chip{padding:0 7px;border-radius:3px;background:var(--surface2);font:500 12px/22px var(--ui);color:var(--muted)}
+.chip b{font-family:var(--mono);font-weight:600;color:var(--text)}
+.chip.good{background:var(--ok-soft);color:#7fdcb0}.chip.meh{background:var(--warn-soft);color:#ecc375}
+.ai{font-size:13px;color:var(--muted);margin-bottom:8px;max-width:78ch}.ai b{color:var(--text);font-weight:600}
+.cliperr{position:relative;background:var(--bad-soft);border:1px solid #6a2a2c;padding:9px 40px 9px 12px;border-radius:var(--r);font-size:13px;margin-bottom:10px;white-space:pre-wrap}
+.issues{margin:0 0 10px;padding:9px 12px;border-radius:var(--r);background:var(--surface2);font-size:13px}
+.issues ul{margin:4px 0 0;padding-left:18px}.issues li.fail{color:var(--bad)}
+.said{border-left:2px solid var(--line2);padding:1px 0 1px 12px;margin:6px 0;color:var(--text);max-height:4.6em;overflow:hidden;max-width:78ch}
+.said.open{max-height:none}
+.more{background:none;border:0;color:var(--accent-hi);cursor:pointer;padding:0;font-size:12.5px}
+.edtabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin:14px 0 4px;flex-wrap:wrap}
+.edtabs button{border:0;background:none;height:36px;padding:0 14px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.edtabs button:hover{color:var(--text)}.edtabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.edtabs button.flag::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bad);margin-left:6px;vertical-align:2px}
+.clip.open details.pane{border:0;margin:0;padding:6px 0 0}
+.clip.open details.pane>summary{display:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.acts .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
+.trim video{width:100%;max-height:230px;background:#000;border-radius:var(--r);display:block}
+.tl{position:relative;height:64px;margin-top:8px;border:1px solid var(--line);border-radius:var(--r);background:var(--field);touch-action:none;user-select:none;cursor:pointer}
+.tl canvas{position:absolute;inset:0;width:100%;height:100%}
+.tl .sel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 20%,transparent);border-left:2px solid var(--accent);border-right:2px solid var(--accent);pointer-events:none}
+.tl .h{position:absolute;top:-4px;bottom:-4px;width:16px;margin-left:-8px;cursor:ew-resize;display:grid;place-items:center}
+.tl .h::after{content:"";width:5px;height:62%;border-radius:2px;background:var(--accent)}
+.tl .ph{position:absolute;top:0;bottom:0;width:1px;background:var(--text);pointer-events:none;display:none}
+.tl.big{height:104px;margin-top:10px}
+.words{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.words input{width:auto;height:28px;padding:0 6px;font-size:13px;border-radius:4px}
+img.cover{width:190px;aspect-ratio:9/16;object-fit:cover;border-radius:var(--r);display:block;margin:8px 0;border:1px solid var(--line)}
+.clips[data-zones]:not([data-zones=""]) .vid::after{content:"";position:absolute;left:0;right:0;top:0;aspect-ratio:9/16;pointer-events:none;
+  background:linear-gradient(rgba(234,84,85,.34),rgba(234,84,85,.34)) top/100% var(--zt) no-repeat,linear-gradient(rgba(234,84,85,.34),rgba(234,84,85,.34)) bottom/100% var(--zb) no-repeat,
+  linear-gradient(rgba(234,84,85,.34),rgba(234,84,85,.34)) right/var(--zr) 100% no-repeat}
+

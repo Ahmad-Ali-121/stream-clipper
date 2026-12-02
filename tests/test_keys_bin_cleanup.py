@@ -9,11 +9,14 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import config, control, pipeline, review
+from clipper import config, pipeline
+from clipper.app import control, review
 from clipper.config import load_config
 
 PAGE = clipper.page_source()
-SERVER = (Path(clipper.__file__).parent / "review.py").read_text(encoding="utf-8")
+APP = Path(clipper.__file__).parent / "app"
+# the server: the file that reads each request's address, and the files that hold what is done for it
+SERVER = "".join(f.read_text(encoding="utf-8") for f in [APP / "review.py", *sorted((APP / "routes").glob("*.py"))])
 
 
 def _cfg(tmp_path):
@@ -69,7 +72,7 @@ def test_the_page_never_shows_a_key_again():
     js = PAGE[PAGE.index("async function saveKey(n,remove){"):PAGE.index("function mbText(mb){")]
     assert "inp.value='';" in js and "act('/api/keys/save',{name:n,value:v})" in js
     assert PAGE.count('data-yours onclick="saveKey(') == 3 and PAGE.count('data-yours hidden onclick="saveKey(') == 3   # the help assistant may not press these
-    status = (Path(clipper.__file__).parent / "control.py").read_text(encoding="utf-8")
+    status = (Path(clipper.__file__).parent / "app" / "control" / "panel.py").read_text(encoding="utf-8")
     assert '"keys": {name: bool(os.environ.get(env))' in status                    # only yes or no leaves the program
 
 
@@ -93,7 +96,7 @@ def test_a_deleted_clip_waits_in_the_bin_and_can_be_brought_back(tmp_path):
 def test_a_clip_that_was_still_to_review_comes_back_to_review(tmp_path):
     """Found in the browser on 2026-11-27: the guard that keeps a decided clip from sliding back to review also stopped Bring back,
     and the clip was left deleted, outside the bin and outside every list."""
-    from clipper import work
+    from clipper.core import work
 
     cfg = _cfg(tmp_path)
     d = _clip(tmp_path)                                                           # status: candidate
@@ -131,7 +134,7 @@ def test_the_page_has_a_bin_and_delete_goes_there_first():
                   "filter==='all'?place(c)!=='bin':place(c)===filter", "Move all rejected to the bin", "This clip is in the bin. Press Bring back to use it again."):
         assert piece in PAGE, piece
     assert "/(delete|clear-error|restore)\", self.path)" in SERVER and "mb += bin_clip(d)" in SERVER
-    handler = SERVER[SERVER.index('/(delete|clear-error|restore)", self.path)'):SERVER.index('/rewrite", self.path)')]
+    handler = SERVER[SERVER.index("def post_delete_or_restore(self,"):SERVER.index("def post_rewrite(self,")]
     assert 'not body.get("forever")' in handler and "was = None  # a damaged record" in handler   # a damaged clip cannot wait in the bin: it goes for good
 
 
@@ -145,7 +148,7 @@ def _age(d, days):
 def test_old_downloads_of_rejected_clips_are_cleared_and_finished_ones_only_when_asked(tmp_path, monkeypatch):
     cfg = _cfg(tmp_path)
     cfg.cleanup.rejected_days, cfg.cleanup.finished_days = 14, 0
-    monkeypatch.setattr(pipeline, "all_works", lambda c: [tmp_path / "work" / "twitch_1"])
+    monkeypatch.setattr(pipeline.cleanup, "all_works", lambda c: [tmp_path / "work" / "twitch_1"])
     old_rej = _clip(tmp_path, "0h01m00s", status="rejected")
     new_rej = _clip(tmp_path, "0h02m00s", status="rejected")
     done = _clip(tmp_path, "0h03m00s", status="approved", exported=str(tmp_path / "ready" / "a.mp4"))
@@ -170,7 +173,7 @@ def test_old_downloads_of_rejected_clips_are_cleared_and_finished_ones_only_when
 
 def test_disk_space_is_counted_and_the_choices_are_checked(tmp_path, monkeypatch):
     cfg = _cfg(tmp_path)
-    monkeypatch.setattr(pipeline, "all_works", lambda c: [tmp_path / "work" / "twitch_1"])
+    monkeypatch.setattr(pipeline.cleanup, "all_works", lambda c: [tmp_path / "work" / "twitch_1"])
     _clip(tmp_path, "0h01m00s", status="rejected")
     binned = _clip(tmp_path, "0h02m00s")
     review.bin_clip(binned)
@@ -187,10 +190,10 @@ def test_disk_space_is_counted_and_the_choices_are_checked(tmp_path, monkeypatch
 # ---------------- a button instead of a typed command ----------------
 
 def test_the_captions_report_is_a_button_and_no_fix_tells_people_to_type_a_command():
-    src = (Path(clipper.__file__).parent / "health.py").read_text(encoding="utf-8")
+    src = (Path(clipper.__file__).parent / "app" / "health.py").read_text(encoding="utf-8")
     assert "uv run clipper doctor" not in src and "-DataDir" not in src and ".env file" not in src
     assert 'id="b-hdoctor" hidden' in PAGE and "$('b-hdoctor').hidden=!(h.items||[]).some(i=>i.id==='speech'&&i.state==='bad');" in PAGE
     assert '"/api/health/doctor": "start_doctor"' in SERVER
-    ct = (Path(clipper.__file__).parent / "control.py").read_text(encoding="utf-8")
-    report = ct[ct.index("    def start_doctor(self)"):ct.index("    def voice_status(self)")]
+    ct = (Path(clipper.__file__).parent / "app" / "control" / "setup.py").read_text(encoding="utf-8")
+    report = ct[ct.index("    def start_doctor(self)"):ct.index("    def _health_status(self)")]
     assert "health.speech_model_there(self.cfg)" in report and "NEED_CAPTIONS" in report        # it never downloads the speech model behind the person's back

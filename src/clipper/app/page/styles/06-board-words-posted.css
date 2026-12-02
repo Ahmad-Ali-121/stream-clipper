@@ -1,0 +1,25 @@
+/* ---------- cutting board, transcript, tracker ---------- */
+#cb-video{width:100%;max-height:46vh;background:#000;border-radius:var(--r);display:block}
+.cutm{position:absolute;top:-6px;bottom:-6px;width:16px;margin-left:-8px;cursor:ew-resize;display:grid;justify-items:center;z-index:2}
+.cutm::after{content:"";width:2px;height:100%;background:var(--warn)}
+.cutm::before{content:"";position:absolute;top:-3px;width:11px;height:11px;border-radius:2px;background:var(--warn);border:1px solid #111}
+.cutm.picked::after,.cutm.picked::before{box-shadow:0 0 0 2px var(--text)}
+.segn{position:absolute;bottom:3px;font:600 11px/18px var(--mono);padding:0 6px;border-radius:3px;background:var(--surface);border:1px solid var(--line2);transform:translateX(-50%);pointer-events:none;white-space:nowrap}
+.segn.off{opacity:.6;text-decoration:line-through}
+.cbruler{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--muted);margin-top:4px}
+.cbq{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}.cbq input{width:66px}
+.cbrow{display:grid;grid-template-columns:74px minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.cbrow.off{opacity:.55}.cbrow .badt{color:var(--bad);font-weight:600}.cbrow .warnt{color:var(--warn)}
+.cbrow label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.twlines{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:6px}
+.twl{display:grid;grid-template-columns:74px 1fr;gap:10px;padding:7px 10px;border-top:1px solid var(--line);cursor:pointer}.twl:first-child{border-top:0}
+.twl:hover{background:var(--surface2)}.twl.on{background:var(--accent-soft)}.twl b{color:var(--muted);font:600 12px/1.7 var(--mono)}.twl mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:0 2px}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tot{padding:12px 14px}.tot b{display:block;font:600 22px/1.2 var(--mono)}.tot span{color:var(--muted);font-size:12.5px}
+.twrap{overflow-x:auto}
+.ttable{width:100%;border-collapse:collapse;font-size:13px}
+.ttable th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ttable td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ttable input,.ttable select{height:30px;padding:0 7px;font-size:13px;min-width:70px}
+.ttable td.num input{width:92px}.ttable td.link input{min-width:190px}
+

@@ -2,8 +2,8 @@
 
 import pytest
 
-from clipper import help as help_mod
-from clipper import llm
+from clipper.app import help as help_mod
+from clipper.writing import llm
 from clipper.config import load_config
 
 PAGE = [{"key": "b-clipnow", "kind": "button", "label": "Clip the last", "where": "Find moments > tab \"Live streams\""},
@@ -177,3 +177,30 @@ def test_the_page_never_lets_typed_words_decide_about_clips():
     run = page[page.index("async function helpDo(box){"): page.index("/* Bring a thing into view")]
     assert "finally{HELP.doing=false" in run and "helpYours(real)" in run and "HELP.said" in run
     assert page.count("data-yours") >= 8  # the buttons the page itself keeps for the user
+
+
+def test_without_ai_the_guide_answers_the_question_that_was_asked():
+    """Walkthrough 2026-12-02: "How do I make a clip from a video file on my computer?" was answered with the install
+    chapter (it is long enough to hold every word) and a chapter about file names, cut in the middle of a sentence."""
+    from clipper.app import help as help_mod
+
+    def top(question):
+        got = help_mod.from_guide(question, [])
+        assert got["source"] == "guide" and got["steps"], question
+        return got["steps"][0]["text"]
+
+    own = top("How do I make a clip from a video file on my computer?")
+    assert own.startswith("Your own clip") or own.startswith("The cutting board"), own[:80]
+    assert "uv" not in own.split(":")[0] and "Install" not in own.split(":")[0]
+    assert "bin" in top("where did my deleted clip go, can I get it back").lower()
+    assert "font" in top("how do I change the font of captions").lower()
+    assert "Disk space" in top("my disk is full how do I free space") or "Disk space" in " ".join(s["text"] for s in help_mod.from_guide("my disk is full how do I free space", [])["steps"])
+    assert top("how can the narrator speak Hindi").split(":")[0] in ("C. Commentary videos (for your own channel)", "YouTube streams, and Urdu or Hindi streamers")
+    for question in ("How do I make a clip from a video file on my computer?", "what are the files called", "how do I install it"):
+        for step in help_mod.from_guide(question, [])["steps"]:
+            body = step["text"]
+            assert len(body) < 900 and (body.rstrip()[-1] in ".:!?)…" or len(body) < 650), body[-60:]   # a whole sentence, or a short piece
+    assert help_mod.from_guide("xyzzy plugh", [])["steps"] == []
+    assert help_mod._stem("clips") == "clip" and help_mod._stem("bus") == "bus"
+    assert help_mod._stem("deleted") == help_mod._stem("delete") and help_mod._stem("files") == help_mod._stem("file") and help_mod._stem("making") == help_mod._stem("make")
+

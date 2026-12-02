@@ -23,7 +23,7 @@ def _clip(tmp_path, **state):
 
 def test_an_own_clip_asked_for_again_comes_back_for_review(tmp_path):
     from clipper.pipeline import _own_drafts
-    from clipper.sources import Source
+    from clipper.core.sources import Source
 
     src = Source("youtube", "x", "https://example.invalid/v")
     (cid,) = _own_drafts(src, tmp_path, {}, [(0.0, 30.0)], True)
@@ -40,13 +40,17 @@ def test_an_own_clip_asked_for_again_comes_back_for_review(tmp_path):
     set_status("approved")  # the same range again keeps its approval
     _own_drafts(src, tmp_path, {}, [(0.0, 30.0)], True)
     assert json.loads(path.read_text(encoding="utf-8"))["status"] == "approved"
-    _own_drafts(src, tmp_path, {}, [(0.0, 45.0)], True)  # another range in the same folder was never reviewed
-    assert json.loads(path.read_text(encoding="utf-8"))["status"] == "candidate"
+    # Another range that starts at the same second. Until 2026-12-02 it took the approved clip's folder and wiped it (found by
+    # two reviews that day). The approved clip is kept now, and the new piece is made beside it, to be reviewed.
+    (other,) = _own_drafts(src, tmp_path, {}, [(0.0, 45.0)], True)
+    assert other == cid + "x" and json.loads(path.read_text(encoding="utf-8"))["status"] == "approved"
+    new = json.loads((tmp_path / "clips" / other / "clip.json").read_text(encoding="utf-8"))
+    assert new["status"] == "candidate" and new["source_range"] == [0.0, 45.0]
 
 
 def test_a_damaged_file_gives_the_default_instead_of_breaking_the_page(tmp_path):
-    from clipper.review import list_clips
-    from clipper.work import read_json
+    from clipper.app.review import list_clips
+    from clipper.core.work import read_json
 
     for name, text in (("empty.json", ""), ("null.json", "null"), ("half.json", '{"a": 1'), ("list.json", "[1]")):
         (tmp_path / name).write_text(text, encoding="utf-8")
@@ -61,7 +65,7 @@ def test_a_damaged_file_gives_the_default_instead_of_breaking_the_page(tmp_path)
 
 
 def test_a_slow_step_writes_only_what_it_made(tmp_path):
-    from clipper.work import read_json, update_clip, write_json
+    from clipper.core.work import read_json, update_clip, write_json
 
     d = _clip(tmp_path, hook="old", exported="x.mp4")
     stale = read_json(d / "clip.json")  # what a render read when it started
@@ -71,8 +75,8 @@ def test_a_slow_step_writes_only_what_it_made(tmp_path):
 
 
 def test_a_file_in_use_is_named_and_an_edit_is_not_half_saved(tmp_path, monkeypatch):
-    from clipper import work
-    from clipper.review import apply_edit
+    from clipper.core import work
+    from clipper.app.review import apply_edit
 
     d = _clip(tmp_path, hook="old")
     (d / "final.mp4").write_bytes(b"x")
@@ -87,11 +91,20 @@ def test_a_file_in_use_is_named_and_an_edit_is_not_half_saved(tmp_path, monkeypa
     with pytest.raises(work.FileInUse, match="in use right now"):
         work.remove(d / "final.mp4", wait_s=0.2)
     monkeypatch.setattr(work, "remove", lambda p, wait_s=0.2: (_ for _ in ()).throw(work.FileInUse("busy")) if p.name == "final.mp4" else real(p, missing_ok=True))
-    import clipper.review as review
+    import clipper.app.edits as edits
 
-    monkeypatch.setattr(review, "remove", work.remove)
+    monkeypatch.setattr(edits, "remove", work.remove)
+    real_rename = Path.rename
+
+    def held(self, target):  # since 2026-12-02 a file in use is found by renaming it, which Windows refuses while it is open
+        if self.name == "final.mp4":
+            raise PermissionError(32, "in use")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", held)
     with pytest.raises(ValueError):
         apply_edit(tmp_path, "0h00m10s", {"hook": "new"})
+    assert (d / "final.mp4").exists()
     assert json.loads((d / "clip.json").read_text(encoding="utf-8"))["hook"] == "old"  # refused whole, with the reason
 
 
@@ -105,7 +118,7 @@ def test_a_piece_of_exactly_eight_seconds_is_long_enough():
 
 
 def test_no_internet_does_not_hide_a_known_newer_version(tmp_path, monkeypatch):
-    from clipper import health
+    from clipper.app import health
 
     cfg = _cfg(tmp_path)
     monkeypatch.setattr(health, "update_state", lambda fetch=False: {"can": True, "behind": 3, "why": ""})
@@ -116,7 +129,7 @@ def test_no_internet_does_not_hide_a_known_newer_version(tmp_path, monkeypatch):
 
 
 def test_update_waits_for_running_work(tmp_path, monkeypatch):
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     c = Control(_cfg(tmp_path))
     monkeypatch.setattr(c, "running", lambda: True)
@@ -125,7 +138,7 @@ def test_update_waits_for_running_work(tmp_path, monkeypatch):
 
 
 def test_saved_boxes_without_a_picture_size_do_not_break_new_clips(tmp_path):
-    from clipper.layout import auto_layout, save_framing
+    from clipper.video.layout import auto_layout, save_framing
 
     cfg = _cfg(tmp_path)
     save_framing("Lacy", {"layout": "crop", "game": [0.1, 0.0, 0.3, 1.0], "source": [None, None]}, cfg)
@@ -137,7 +150,7 @@ def test_a_stopped_tool_takes_its_helpers_with_it(tmp_path):
     import sys
     import time
 
-    from clipper.tools import ToolError, run
+    from clipper.core.tools import ToolError, run
 
     mark = tmp_path / "child-alive.txt"
     child = f"import time,pathlib\nfor i in range(40):\n    pathlib.Path(r'{mark}').write_text(str(i)); time.sleep(0.25)\n"
@@ -151,8 +164,8 @@ def test_a_stopped_tool_takes_its_helpers_with_it(tmp_path):
 
 
 def test_a_decided_clip_cannot_be_put_back_to_review_by_the_program(tmp_path, caplog):
-    from clipper.review import apply_edit
-    from clipper.work import read_json, write_json
+    from clipper.app.review import apply_edit
+    from clipper.core.work import read_json, write_json
 
     d = _clip(tmp_path, status="candidate")
     stale = read_json(d / "clip.json")  # what some slow step read before the person decided
@@ -169,7 +182,7 @@ def test_a_decided_clip_cannot_be_put_back_to_review_by_the_program(tmp_path, ca
 
 def test_a_rejected_own_clip_stays_rejected_when_made_again(tmp_path):
     from clipper.pipeline import _own_drafts
-    from clipper.sources import Source
+    from clipper.core.sources import Source
 
     src = Source("youtube", "x", "https://example.invalid/v")
     (cid,) = _own_drafts(src, tmp_path, {}, [(0.0, 30.0)], True)
@@ -183,7 +196,7 @@ def test_a_rejected_own_clip_stays_rejected_when_made_again(tmp_path):
 
 
 def test_the_watcher_does_not_remake_a_moment_that_is_already_a_clip(tmp_path, monkeypatch):
-    from clipper import watch
+    from clipper.streams import watch
 
     cfg = _cfg(tmp_path)
     work = tmp_path / "work" / "twitch_1"
@@ -219,8 +232,8 @@ def test_the_watcher_does_not_remake_a_moment_that_is_already_a_clip(tmp_path, m
 
 def test_decisions_survive_a_clip_file_being_made_again(tmp_path, caplog):
     """Whatever happens to a clip's own file (an update, a folder made again), what a person decided comes back."""
-    from clipper.review import apply_edit, delete_clip
-    from clipper.work import LEDGER, read_json, restore_decisions, write_json
+    from clipper.app.review import apply_edit, delete_clip
+    from clipper.core.work import LEDGER, read_json, restore_decisions, write_json
 
     work = tmp_path / "work" / "twitch_1"
     made = {}

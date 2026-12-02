@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 
 import clipper
-from clipper import plain
-from clipper.review import page_html
+from clipper.core import plain
+from clipper.app.review import page_html
 
 REPORTED = ("03:13:10 draft failed: joining the live buffer failed: exit code 3199971767: [in#0 @ 0000025194d61e40] trun track id unknown, "
             "no tfhd was found | [in#0 @ 0000025194d61e40] error reading header | [in#0 @ 0000025194d04740] Error opening input: Invalid data found "
@@ -15,7 +15,7 @@ REPORTED = ("03:13:10 draft failed: joining the live buffer failed: exit code 31
 def test_the_reported_error_is_explained():
     got = plain.explain(REPORTED)
     assert got["known"] and "newer format" in got["what"] and "Update the program" in got["do"] and got["step"] == "joining the live buffer"
-    logged = "03:13:40 ERROR clipper.watch: ishowspeed: " + REPORTED[len("03:13:10 draft failed: "):]
+    logged = "03:13:40 ERROR clipper.streams.watch: ishowspeed: " + REPORTED[len("03:13:10 draft failed: "):]
     assert plain.explain(logged)["what"] == got["what"]
 
 

@@ -1,8 +1,8 @@
 import pytest
 
 from clipper.config import Config
-from clipper.cuts import apply_snap, snap_cut
-from clipper.layout import Face, auto_layout, choose_layout
+from clipper.video.cuts import apply_snap, snap_cut
+from clipper.video.layout import Face, auto_layout, choose_layout
 
 LACY_CAM = [0.0, 0.0, 0.256, 0.256]
 
@@ -112,7 +112,7 @@ def _frames_with_facecam(box, n=8, size=(270, 480), seed=0):
 
 
 def test_measure_box_finds_a_corner_facecam():
-    from clipper.layout import measure_box
+    from clipper.video.layout import measure_box
 
     truth = [0.0, 0.0, 0.25, 0.25]
     box, score = measure_box(_frames_with_facecam(truth), cx=0.125, cy=0.11, fw=0.04)
@@ -122,7 +122,7 @@ def test_measure_box_finds_a_corner_facecam():
 def test_measure_box_finds_a_floating_facecam_and_rejects_none():
     import numpy as np
 
-    from clipper.layout import measure_box
+    from clipper.video.layout import measure_box
 
     truth = [0.6, 0.5, 0.2, 0.3]
     box, score = measure_box(_frames_with_facecam(truth), cx=0.7, cy=0.63, fw=0.04)
@@ -132,7 +132,7 @@ def test_measure_box_finds_a_floating_facecam_and_rejects_none():
 
 
 def test_consensus_needs_two_agreeing_measurements(tmp_path):
-    from clipper.layout import consensus_box, learned_facecam, remember_facecam
+    from clipper.video.layout import consensus_box, learned_facecam, remember_facecam
 
     assert consensus_box([[0, 0, 0.256, 0.256]]) is None
     assert consensus_box([[0, 0, 0.256, 0.256], [0, 0, 0.30, 0.296], [0.0, 0.0, 0.258, 0.256]]) == [0.0, 0.0, 0.257, 0.256]

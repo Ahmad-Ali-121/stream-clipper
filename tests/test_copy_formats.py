@@ -1,10 +1,12 @@
 import pytest
 
-from clipper import hw, llm
-from clipper.compose import align_words, card_filter, card_graphics, spread_words
+from clipper.core import hw
+
+from clipper.writing import llm
+from clipper.video.compose import align_words, card_filter, card_graphics, spread_words
 from clipper.config import Config
-from clipper.trends import clean_seed, rank_hashtags
-from clipper.work import read_json, write_json
+from clipper.writing.trends import clean_seed, rank_hashtags
+from clipper.core.work import read_json, write_json
 
 # ---- trending hashtags ----
 
@@ -65,7 +67,8 @@ def test_no_key_means_unavailable(monkeypatch):
 
 
 def test_text_typed_by_a_person_is_never_replaced(tmp_path, monkeypatch):
-    from clipper import pipeline, trends
+    from clipper import pipeline
+    from clipper.writing import trends
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(llm, "load_env", lambda: None)
@@ -147,7 +150,7 @@ def test_forced_settings_skip_detection():
 def test_plain_text_is_redone_once_ai_is_available(tmp_path, monkeypatch):
     from clipper import pipeline
     from clipper.config import load_config
-    from clipper.work import write_json
+    from clipper.core.work import write_json
 
     cfg = load_config()
     cfg.trends.enabled = False

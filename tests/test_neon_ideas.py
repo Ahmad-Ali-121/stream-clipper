@@ -7,7 +7,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from clipper import said, ytcaptions
+from clipper.finding import said
+
+from clipper.streams import ytcaptions
 from clipper.config import load_config
 
 
@@ -89,7 +91,7 @@ def test_moments_of_a_whole_stream_are_found_from_the_words():
 
 
 def test_excited_words_count_in_a_clips_score():
-    from clipper.scoring import combined
+    from clipper.finding.scoring import combined
 
     quiet = {"trigger": "chat", "score": 3.0}
     loud = {"trigger": "chat", "score": 3.0, "signals": {"said": 8.0}}
@@ -98,7 +100,7 @@ def test_excited_words_count_in_a_clips_score():
 
 
 def test_said_moments_join_chat_moments_or_stand_alone():
-    from clipper.signals import add_signal_moments
+    from clipper.finding.signals import add_signal_moments
 
     chat = [{"peak_s": 100.0, "start_s": 80.0, "end_s": 110.0, "score": 4.0, "rank": 1}]
     out = add_signal_moments(chat, {"said": [(95.0, 8.0), (900.0, 7.0)]}, extra=2)
@@ -110,7 +112,7 @@ def test_said_moments_join_chat_moments_or_stand_alone():
 
 
 def test_a_clip_now_press_becomes_the_stretch_before_it(tmp_path):
-    from clipper import watch
+    from clipper.streams import watch
 
     cfg = _cfg(tmp_path)
     with pytest.raises(ValueError, match="between 5 and 180"):
@@ -134,14 +136,14 @@ def test_a_clip_now_press_becomes_the_stretch_before_it(tmp_path):
 
 
 def test_an_old_press_from_before_a_restart_is_dropped(tmp_path):
-    from clipper import watch
+    from clipper.streams import watch
 
     (tmp_path / watch.ASKED_FILE).write_text(json.dumps({"at": time.time() - 900, "seconds": 30}) + "\nnot json\n", encoding="utf-8")
     assert watch.take_asked(tmp_path) == []
 
 
 def test_clip_now_needs_a_stream_being_watched(tmp_path):
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     with pytest.raises(ValueError, match="nothing is being watched"):
         Control(_cfg(tmp_path)).clip_now({"seconds": 30})
@@ -151,8 +153,8 @@ def test_clip_now_needs_a_stream_being_watched(tmp_path):
 
 
 def test_a_small_computer_never_gets_the_local_ai(tmp_path, monkeypatch):
-    from clipper import localai
-    from clipper.control import Control
+    from clipper.writing import localai
+    from clipper.app.control import Control
 
     cfg = _cfg(tmp_path)
     monkeypatch.setattr(localai, "_ram_gb", lambda: 4.0)
@@ -169,7 +171,7 @@ def test_a_small_computer_never_gets_the_local_ai(tmp_path, monkeypatch):
 
 
 def test_the_local_ai_writes_a_clips_text_when_claude_cannot_be_reached(tmp_path, monkeypatch):
-    from clipper import llm, localai
+    from clipper.writing import llm, localai
 
     asked = {}
 

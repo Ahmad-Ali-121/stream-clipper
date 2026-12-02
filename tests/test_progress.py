@@ -1,6 +1,6 @@
 import sys
 
-from clipper import progress
+from clipper.core import progress
 
 
 def test_a_job_reports_how_far_it_is_as_one_percentage(tmp_path):
@@ -49,7 +49,7 @@ def test_the_percentage_is_read_from_what_the_tools_print():
 
 
 def test_a_tool_is_watched_line_by_line_and_its_progress_lines_stay_out_of_errors():
-    from clipper.tools import ToolError, run
+    from clipper.core.tools import ToolError, run
 
     code = ("import sys\n"
             "sys.stdout.write('frame=1 time=00:00:01.00 bitrate=1kbits/s\\r'); sys.stdout.flush()\n"

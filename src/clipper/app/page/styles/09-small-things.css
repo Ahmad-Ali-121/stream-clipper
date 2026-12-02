@@ -1,0 +1,12 @@
+/* ---------- small things ---------- */
+.tag{font-style:normal}
+.videos span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-look #tplbox,#page-look #brandbox{border:0;margin:0;padding:0}
+#page-look #tplbox>summary,#page-look #brandbox>summary{display:none}
+#page-look .card .body>.switch:first-child{padding-top:0}
+
+.mainhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.mainhead h2{font:600 15px var(--display)}.mainhead .filters{margin-left:auto;gap:8px}
+.mainhead .chipbtn,#cb-list .chipbtn{height:30px;border:1px solid var(--line2);border-radius:var(--r);background:var(--surface2);color:var(--text)}#cb-list .chipbtn.on{border-color:var(--accent)}
+.makestate .note{border:0;background:none;padding:0;margin:6px 0 0}
+#page-settings details>summary[hidden]{display:none}
+.hfine{display:flex;gap:10px;align-items:center;padding:10px 0 4px;font-size:13px;color:var(--muted)}.hfine .dot{flex:none}

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from clipper import words
+from clipper.video import words
 from clipper.config import load_config
 
 
@@ -59,7 +59,7 @@ def test_a_clips_captions_become_subtitle_lines(tmp_path):
 
 
 def test_picked_stretches_are_checked_before_anything_is_downloaded(tmp_path):
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     f = tmp_path / "rec.mp4"
     f.write_bytes(b"x")
@@ -73,7 +73,7 @@ def test_picked_stretches_are_checked_before_anything_is_downloaded(tmp_path):
 
 
 def test_the_hype_meter_follows_chat_against_its_own_usual_pace():
-    from clipper.watch import hype
+    from clipper.streams.watch import hype
 
     now = 1000.0
     steady = [(now - 600 + i * 6, i * 3) for i in range(101)]  # 30 messages a minute for ten minutes
@@ -84,7 +84,7 @@ def test_the_hype_meter_follows_chat_against_its_own_usual_pace():
 
 
 def test_watching_starts_by_itself_only_when_asked(tmp_path, monkeypatch):
-    from clipper.control import Control, clean_options
+    from clipper.app.control import Control, clean_options
 
     cfg = _cfg(tmp_path)
     c = Control(cfg)

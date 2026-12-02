@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import setupguide
+from clipper.app import setupguide
 from clipper.config import load_config
 
 READY = [{"id": i, "name": n, "state": "ok", "detail": "", "fix": ""} for i, n in
@@ -82,7 +82,7 @@ def test_only_yes_or_no_is_taken_from_a_tools_answer(monkeypatch):
     assert setupguide.codex_state() == {"installed": True, "signed_in": True}
     monkeypatch.setattr(setupguide, "_ask", lambda cmd, timeout=40: (1, "Not logged in"))
     assert setupguide.codex_state()["signed_in"] is False
-    code = (Path(clipper.__file__).parent / "setupguide.py").read_text(encoding="utf-8")
+    code = (Path(clipper.__file__).parent / "app" / "setupguide.py").read_text(encoding="utf-8")
     for never in (".codex", ".claude", "credentials", "auth.json", "api_key", "token ="):
         assert never not in code.replace("never sees,\n  reads or stores a password, a key or a token", ""), never   # it runs the tools; it reads none of their files
 
@@ -134,7 +134,7 @@ def test_finishing_is_remembered_and_the_page_has_the_guide(tmp_path):
     for piece in ('id="n-setup" onclick="go(\'setup\')"', 'id="page-setup"', "function suDraw(s){", "nb.classList.toggle('attn',left>0)", "Checking this computer", "function suSkip(id){",
                   "'/api/setup/'+(what==='signin'?'signin':'install')", "This program never sees your password", "Start using Stream Clipper"):
         assert piece in page, piece
-    server = (Path(clipper.__file__).parent / "review.py").read_text(encoding="utf-8")
+    server = (Path(clipper.__file__).parent / "app" / "review.py").read_text(encoding="utf-8")
     for route in ("/api/setup/install", "/api/setup/signin", "/api/setup/refresh", "/api/setup/finish"):
         assert route in server, route
 
@@ -142,8 +142,8 @@ def test_finishing_is_remembered_and_the_page_has_the_guide(tmp_path):
 def test_the_big_speech_model_is_never_fetched_without_a_press(tmp_path, monkeypatch):
     """A new install has never tried the speech model. Looking at the page must not start that 1.6 GB download by
     itself; the Set up page's button does. A computer that has tried it before is checked again once a day as before."""
-    from clipper import control, health
-    from clipper.work import write_json
+    from clipper.app import control, health
+    from clipper.core.work import write_json
 
     monkeypatch.undo()   # this test wants the real start_full_check name back, to watch it
     started = []
@@ -155,7 +155,7 @@ def test_the_big_speech_model_is_never_fetched_without_a_press(tmp_path, monkeyp
     c = control.Control(cfg)
     c._health_status()
     assert started == []                                        # nothing known about speech: wait for the person
-    write_json(tmp_path / "health.json", {"checked_at": 0, "speech": {"ok": True, "detail": "works on the processor"}})
+    write_json(tmp_path / "health.json", {"checked_at": 0, "speech": {"ok": True, "detail": "works: speech is turned into text by the processor of this computer"}})
     c._health_status()
     assert started == []                                        # tried once, but the model is not on this computer (it was deleted, or the try failed)
     model = tmp_path / "models" / ("models--someone--faster-whisper-" + str(cfg.transcribe.model)) / "snapshots" / "abc"

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stream Clipper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff5a2b'/%3E%3Cpath d='M12 9.5v13l11-6.5z' fill='%231a0a04'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/*[the styles: every file in styles/, in the order of their numbers]*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol><symbol id="i-live" viewBox="0 0 16 16"><circle cx="8" cy="8" r="1.7"/><path d="M4.6 4.6a4.8 4.8 0 0 0 0 6.8M11.4 4.6a4.8 4.8 0 0 1 0 6.8"/></symbol><symbol id="i-grid" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></symbol><symbol id="i-look" viewBox="0 0 16 16"><path d="M2.5 5h5.6M11.4 5h2.1M2.5 11h2.1M7.9 11h5.6"/><circle cx="9.8" cy="5" r="1.6"/><circle cx="6.2" cy="11" r="1.6"/></symbol><symbol id="i-chart" viewBox="0 0 16 16"><path d="M3 13V8.5M8 13V3M13 13V6"/></symbol><symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.6v1.9M8 12.5v1.9M1.6 8h1.9M12.5 8h1.9M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M3.5 12.5l1.3-1.3M11.2 4.8l1.3-1.3"/></symbol><symbol id="i-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.7 1.6c-.6.4-1 .8-1 1.4M8 11.5v.1"/></symbol><symbol id="i-list" viewBox="0 0 16 16"><path d="M3 4.2h10M3 8h10M3 11.8h6"/></symbol><symbol id="i-check" viewBox="0 0 16 16"><path d="M3.2 8.6l3.1 3 6.5-7.2"/></symbol><symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2.3l6.2 10.9H1.8z"/><path d="M8 6.7v3M8 11.6v.1"/></symbol><symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol><symbol id="i-edit" viewBox="0 0 16 16"><path d="M2.8 13.2l.7-3L10.7 3l2.3 2.3-7.2 7.2z"/></symbol><symbol id="i-back" viewBox="0 0 16 16"><path d="M9.6 3.4L5 8l4.6 4.6"/></symbol><symbol id="i-folder" viewBox="0 0 16 16"><path d="M2.5 4.5h3.8L7.6 6h5.9v6.5h-11z"/></symbol><symbol id="i-filter" viewBox="0 0 16 16"><path d="M2.5 4h11M4.8 8h6.4M6.8 12h2.4"/></symbol></svg>
+<div class="app">
+  <nav class="nav panelonly" id="side" aria-label="Sections">
+    <div class="brand">Stream Clipper</div>
+    <div class="navlist">
+      <button id="n-new" onclick="go('new')" title="Make clips from a finished stream, a video link or a file"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New clips</button>
+      <button id="n-live" onclick="go('live')" title="Watch channels while they are live and clip them as it happens"><svg class="i" aria-hidden="true"><use href="#i-live"/></svg>Live channels</button>
+      <button id="n-clips" onclick="go('clips')" title="Review, edit and approve your clips, and make the videos"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>My clips<span class="count" id="n-count"></span></button>
+      <button id="n-look" onclick="go('look')" title="How your clips look: captions, template, your logo, music, cover pictures"><svg class="i" aria-hidden="true"><use href="#i-look"/></svg>Look and branding</button>
+      <button id="n-track" onclick="go('track')" title="What you posted, its views and what it earned"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Posted and earnings</button>
+    </div>
+    <div class="navsep"></div>
+    <div class="navlist">
+      <button id="n-setup" onclick="go('setup')" title="Install what the program needs and sign in, one step at a time"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Set up<span class="count" id="n-setup-flag"></span></button>
+      <button id="n-settings" onclick="go('settings')" title="Setup check, AI, language, updates"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>Settings</button>
+      <button id="helpbtn" onclick="helpToggle()" title="Ask how something works, or ask for it to be done"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg>Ask for help</button>
+    </div>
+    <div class="navfill"></div>
+    <div class="status">
+      <div class="pills">
+        <span class="pill" id="p-health" onclick="go('settings')" title="Open the setup check"><span class="dot"></span><span>Checking setup…</span></span>
+        <span class="pill" id="p-watch" onclick="go('live')" title="Open Live channels"><span class="dot"></span><span>Not watching</span></span>
+        <button class="pill" id="p-make" hidden onclick="go('clips')" title="Videos are being made. Click to see the details and the Stop button."><span class="minibar"><i></i></span><span></span></button>
+        <span class="pill" id="p-count" onclick="go('clips')" title="Open My clips">0 to review</span>
+        <button class="pill" id="b-activity" onclick="actToggle()" title="Everything the program has done, line by line"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>Activity log</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div id="errbox"><span id="errtext"></span> <button class="btn" id="b-restart" data-yours hidden onclick="restartNow()" style="margin-left:8px">Restart now</button><button class="x" title="Close this message" aria-label="Close this message" onclick="closeErr()">×</button></div>
+
+<!--[page: new.html]-->
+
+<!--[page: live.html]-->
+
+<!--[page: clips.html]-->
+
+<!--[page: look.html]-->
+
+<!--[page: posted.html]-->
+
+<!--[page: setup.html]-->
+
+<!--[page: settings.html]-->
+  </main>
+</div>
+<aside id="drawer" hidden aria-label="Activity log">
+  <header><b>Activity log</b><span class="saved">Problems are shown in red</span><button class="btn" onclick="actToggle(false)">Close</button></header>
+  <div class="body">
+    <h3>Watching live channels</h3><pre class="log" id="wlog"></pre>
+    <h3>Finding moments and making your own clips</h3><pre class="log" id="rlog"></pre><pre class="log" id="mlog" hidden></pre>
+    <h3>Making videos</h3><pre class="log" id="flog"></pre>
+    <h3>Setup, repair and updates</h3><pre class="log" id="hlog"></pre>
+  </div>
+</aside>
+<div class="modal" id="boxes" hidden>
+  <div class="card">
+    <h2>Face box and video box</h2>
+    <p class="help">Drag a box to move it; drag its round corner to make it bigger or smaller. What is inside a box is exactly what the viewer sees. The small picture on the right is the result.</p>
+    <div class="bxgrid">
+      <div>
+        <div class="stage" id="bx-stage"><video id="bx-video" muted playsinline preload="auto"></video>
+          <div class="bx video" id="bx-v"><b>Video</b><i></i></div>
+          <div class="bx face" id="bx-f"><b>Face</b><i></i></div></div>
+        <input type="range" class="bxseek" id="bx-seek" min="0" max="1000" value="0" aria-label="Move through the clip">
+        <div class="btns" style="margin-top:6px"><button class="btn" id="bx-play">Play</button><span class="saved" id="bx-size"></span></div>
+      </div>
+      <div><canvas class="bxprev" id="bx-prev" width="270" height="480"></canvas><p class="help" style="margin-top:6px">Result (without captions)</p></div>
+    </div>
+    <label class="f" for="bx-layout">What the clip shows</label>
+    <select id="bx-layout"></select>
+    <div class="two" id="bx-small" hidden><div><label class="f" for="bx-corner">Where the small face sits</label><select id="bx-corner"></select></div>
+      <div><label class="f" for="bx-fsize">How big the small face is</label><input type="range" id="bx-fsize" min="18" max="60" value="36"></div></div>
+    <label class="check"><input type="checkbox" id="bx-others"> Use the same boxes for the other clips of this video that are not finished yet</label>
+    <label class="check" id="bx-strow"><input type="checkbox" id="bx-streamer"> <span id="bx-stlabel"></span></label>
+    <div class="btns"><button class="btn primary" id="bx-save">Save and make the draft again</button><button class="btn" id="bx-auto">Back to automatic</button><button class="btn" id="bx-cancel">Cancel</button><span class="saved" id="bx-note"></span></div>
+  </div>
+</div>
+<div class="modal" id="stopbox" hidden>
+  <div class="card small">
+    <h2>Stop making videos?</h2>
+    <p class="help" id="stop-what"></p>
+    <div class="btns"><button class="btn" id="stop-cancel" onclick="stopAsk(false)">Cancel</button>
+      <button class="btn primary" id="stop-after" onclick="finishStop('after')">Stop after this video</button>
+      <button class="btn bad" id="stop-now" onclick="finishStop('now')">Stop now</button></div>
+    <p class="help" style="margin-top:8px"><b>Cancel</b> keeps going. <b>Stop after this video</b> finishes the one being made, then stops. <b>Stop now</b> ends it in the middle; that one is not made. Videos already made are kept either way, and the clips that were not made stay approved.</p>
+  </div>
+</div>
+<div id="helpbox" hidden>
+  <header><b>Ask about Stream Clipper</b><button class="btn quiet" style="margin:0;padding:4px 8px" onclick="helpClear()" title="Start a new chat">New chat</button><button class="x" style="position:static" onclick="helpToggle()" aria-label="Close help">×</button></header>
+  <div id="helpmsgs"></div>
+  <form id="helpform" onsubmit="event.preventDefault();helpAsk()"><input type="text" id="helpq" maxlength="600" placeholder="Ask, or tell me what to do…" autocomplete="off"><button class="btn primary" id="helpsend">Ask</button></form>
+</div>
+<div id="spot" hidden><div class="spotp" id="sp-t"></div><div class="spotp" id="sp-b"></div><div class="spotp" id="sp-l"></div><div class="spotp" id="sp-r"></div>
+  <div id="spotring"></div><div id="spottip"><div id="spottext"></div><div class="btns"><button class="btn primary" id="spotnext">Next</button><button class="btn" id="spotdone">Done</button></div></div></div>
+<div id="toast"><span id="toasttext"></span><button class="x" title="Close" aria-label="Close" onclick="$('toast').style.display='none'">×</button></div>
+
+<script>
+/*[the script: every file in scripts/, in the order of their numbers]*/
+</script>
+</body>
+</html>

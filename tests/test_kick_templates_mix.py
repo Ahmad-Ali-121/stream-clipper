@@ -11,7 +11,7 @@ ID = "61802db4-bbbd-4c96-a0a2-30db8bb54598"
 
 
 def test_kick_video_links_are_recognised_in_both_forms():
-    from clipper.sources import SourceError, parse_source
+    from clipper.core.sources import SourceError, parse_source
 
     a = parse_source(f"https://kick.com/xqc/videos/{ID}")
     b = parse_source(f"https://kick.com/video/{ID.upper()}?t=10")
@@ -21,7 +21,7 @@ def test_kick_video_links_are_recognised_in_both_forms():
 
 
 def test_kick_details_and_the_picture_size_are_read(monkeypatch):
-    from clipper import kick
+    from clipper.streams import kick
 
     reply = {"source": "https://stream.example/abc/", "livestream": {"session_title": "GTA", "duration": 48979000, "is_live": False,
                                                                      "channel": {"slug": "xqc", "user": {"username": "xQc"}}}}
@@ -39,9 +39,9 @@ def test_kick_details_and_the_picture_size_are_read(monkeypatch):
 
 
 def test_a_kick_video_whose_channel_is_unknown_says_its_chat_cannot_be_read(tmp_path, monkeypatch):
-    from clipper import kick
-    from clipper.fetch import NoChatError, fetch_chat
-    from clipper.sources import parse_source
+    from clipper.streams import kick
+    from clipper.streams.fetch import NoChatError, fetch_chat
+    from clipper.core.sources import parse_source
 
     monkeypatch.setattr(kick, "details", lambda video_id: {"chat_id": None, "started_at": None, "playlist": "https://x/master.m3u8"})
     with pytest.raises(NoChatError, match="Kick did not say which channel"):
@@ -49,7 +49,7 @@ def test_a_kick_video_whose_channel_is_unknown_says_its_chat_cannot_be_read(tmp_
 
 
 def test_two_more_caption_movements():
-    from clipper.captions import Word, build_ass
+    from clipper.video.captions import Word, build_ass
 
     words = [Word(0.0, 0.4, "no"), Word(0.4, 0.8, "way"), Word(0.8, 1.2, "bro")]
 
@@ -64,7 +64,7 @@ def test_two_more_caption_movements():
 
 
 def test_the_moment_mix_leans_the_weights():
-    from clipper.scoring import BASE_WEIGHTS, combined, mixed
+    from clipper.finding.scoring import BASE_WEIGHTS, combined, mixed
 
     action, talk = mixed(None, "action"), mixed(None, "dialogue")
     assert mixed(None, "balanced") == BASE_WEIGHTS and mixed(None, "nonsense") == BASE_WEIGHTS
@@ -75,7 +75,7 @@ def test_the_moment_mix_leans_the_weights():
 
 
 def test_templates_frame_the_picture(tmp_path):
-    from clipper import frames
+    from clipper.video import frames
 
     r = load_config().render
     plain = frames.build(replace(r, template="none"), tmp_path, "Hook", "lacy", 30.0, "Arial", "FFE600", 1)
@@ -93,7 +93,7 @@ def test_templates_frame_the_picture(tmp_path):
 
 
 def test_the_new_options_are_checked(tmp_path):
-    from clipper.control import clean_options
+    from clipper.app.control import clean_options
 
     assert clean_options({"template": "news", "card_bg": "color", "card_color": "#aabbcc", "post_handle": "  @me  "})["render"] == {
         "template": "news", "card_bg": "color", "card_color": "AABBCC", "post_handle": "@me"}
@@ -106,7 +106,7 @@ def test_the_new_options_are_checked(tmp_path):
 
 
 def test_the_look_changes_with_the_template_and_opening_text_time():
-    from clipper.render import look_signature
+    from clipper.video.render import look_signature
 
     cfg = load_config()
     a = look_signature(cfg)

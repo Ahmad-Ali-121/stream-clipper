@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import clipper
-from clipper import health
+from clipper.app import health
 from clipper.config import load_config
 
 PAGE = clipper.page_source()
@@ -42,8 +42,9 @@ def test_the_menu_entry_is_the_warning():
 
 
 def test_a_job_from_the_page_does_not_download_the_speech_model(tmp_path, monkeypatch):
-    from clipper import hw, transcribe
-    from clipper.tools import ToolError
+    from clipper.core import hw
+    from clipper.video import transcribe
+    from clipper.core.tools import ToolError
 
     cfg = _cfg(tmp_path)
     cfg.transcribe.backend, cfg.transcribe.device, cfg.transcribe.compute_type = "local", "cpu", "int8"
@@ -68,8 +69,9 @@ def test_a_job_from_the_page_does_not_download_the_speech_model(tmp_path, monkey
 
 def test_a_terminal_user_is_not_stopped(tmp_path, monkeypatch):
     """From a terminal the model is still fetched by itself, with a loud line: that person typed the command."""
-    from clipper import hw, transcribe
-    from clipper.tools import ToolError
+    from clipper.core import hw
+    from clipper.video import transcribe
+    from clipper.core.tools import ToolError
 
     cfg = _cfg(tmp_path)
     cfg.transcribe.device, cfg.transcribe.compute_type = "cpu", "int8"
@@ -85,7 +87,9 @@ def test_step_five_says_what_it_measured(tmp_path, monkeypatch):
     """Ahmad asked how step 5 decides whether the computer can run the free AI: the step now shows the numbers."""
     import json
 
-    from clipper import localai, setupguide
+    from clipper.app import setupguide
+
+    from clipper.writing import localai
 
     cfg = _cfg(tmp_path)
     monkeypatch.setattr(localai, "_ram_gb", lambda: 17.0)   # what a "16 GB" PC reports, in billions of bytes
@@ -102,7 +106,7 @@ def test_step_five_says_what_it_measured(tmp_path, monkeypatch):
 
 
 def test_the_page_program_switches_asking_first_on_and_jobs_stop_at_the_start(tmp_path, monkeypatch):
-    from clipper.control import Control
+    from clipper.app.control import Control
 
     cli = (Path(clipper.__file__).parent / "cli.py").read_text(encoding="utf-8")
     review = cli[cli.index("def _cmd_review("):cli.index("return serve(")]

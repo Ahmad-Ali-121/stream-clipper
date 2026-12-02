@@ -226,25 +226,29 @@ Every setting lives in [config.yaml](config.yaml), with a comment on each line. 
 
 ```
 src/clipper/
-  cli.py         commands
-  config.py      settings (config.yaml)
-  chat.py        read chat files            moments.py   score chat, pick moments
-  watch.py       live watching              signals.py   audio and video measurements
-  youtube.py     live YouTube: chat and clips
-  fetch.py       download ranges            transcribe.py speech to text
-  layout.py      crop or split, facecam     cuts.py      snap cuts to pauses
-  captions.py    caption file (ASS)         render.py    final video with FFmpeg
-  review.py      local review page          control.py   options panel behind it
-  review_page.html / .css / .js   the page itself: layout, styles, script (served as one document)
-  llm.py         text by Claude             trends.py    hashtags from YouTube
-  tts.py         narration voice            compose.py   explained and top-N videos
-  post.py        export and upload text     brief.py     campaign rule checks
-  streamread.py  AI reads a whole stream's speech
-  health.py      setup check, repair, update   scoring.py   one score per clip, learning
-  tracker.py     what was posted, views, payouts
-  hw.py          GPU / CPU choice           buffer.py    rolling live copy when there is no recording
-tests/           462 unit tests (uv run python -m pytest -q), and 5 that drive the page in Edge or Chrome
-                 (uv run --with playwright python -m pytest -q tests/test_browser.py)
+  cli.py        the commands (clipper review, find, cut ...)
+  config.py     the settings: config.yaml, config.local.yaml, the keys file
+  core/         what everything stands on
+                  work.py (work folders, clip records, the decisions record)   tools.py (FFmpeg and the other programs)
+                  hw.py (graphics card or processor)   progress.py   sources.py (links and files)   plain.py (errors in plain words)
+  streams/      getting things from Twitch, YouTube and Kick
+                  chat.py   kick.py   youtube.py   ytcaptions.py   fetch.py (only the clip ranges)   buffer.py   watch.py (live)
+  finding/      which moments are worth a clip
+                  moments.py (chat)   signals.py (sound and picture)   said.py   streamread.py (AI reads a stream)   scoring.py
+  video/        making the video
+                  transcribe.py   words.py   captions.py   layout.py   frames.py (templates)   cuts.py   render.py
+                  compose.py (explained and top videos)   tts.py (narrator)   thumbs.py   fonts.py + fonts/ (20 caption fonts)
+  writing/      the words about a clip: llm.py (Claude)   localai.py (free AI on this computer)   trends.py (hashtags)
+  posting/      after approval: post.py (finished files, upload text)   brief.py (campaign rules)   tracker.py (posted, earnings)
+  pipeline/     the stages of the work, one file each
+                  find.py   drafts.py   text.py   finish.py   export.py   own_clips.py   more_seconds.py   cleanup.py   common.py
+  app/          the program a person sees
+                  review.py (the local web server)   routes/ (what each address of the page does: clips, files, other)
+                  clips.py   edits.py   bin.py   look_preview.py   health.py (setup check)   setupguide.py   help.py
+                  control/ (what the page's buttons start: options, settings, watching, jobs, videos, setup, ai, voice, keys_cleanup)
+                  page/ (the page itself: index.html, pages/ one per menu entry, styles/ and scripts/ cut by area)
+tests/          491 unit tests (uv run python -m pytest -q), and 5 that drive the page in Edge or Chrome
+                (uv run --with playwright python -m pytest -q tests/test_browser.py)
 ```
 
 </details>

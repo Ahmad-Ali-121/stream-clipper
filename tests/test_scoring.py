@@ -1,4 +1,4 @@
-from clipper import scoring
+from clipper.finding import scoring
 
 
 def chat(score, **extra):

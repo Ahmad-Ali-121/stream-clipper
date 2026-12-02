@@ -1,0 +1,107 @@
+    <section class="page panelonly" id="page-look" hidden>
+      <div class="pagehead"><h1>Look and branding</h1><span class="sub">Used for every clip made from now on. Clips that already have a draft get it when you press Make videos.</span></div>
+      <div class="lookwrap">
+      <div class="cols">
+        <div>
+          <h2 class="sect">Captions</h2>
+          <div class="card"><div class="body">
+        <label class="f" for="o-cap" style="margin-top:0">Caption style</label>
+        <select id="o-cap" onchange="pickLook()"></select>
+        <div class="capprev" id="capprev" aria-hidden="true"></div>
+        <label class="f" for="o-anim">How the captions move</label>
+        <select id="o-anim" onchange="act('/api/options',{caption_animation:val('o-anim')})"></select>
+        <label class="f" for="p-up">Captions higher or lower <small id="p-upv"></small></label>
+        <input type="range" id="p-up" min="80" max="1500" step="10" oninput="posText()" onchange="savePos()">
+        <label class="f" for="p-side">Captions left or right <small id="p-sidev"></small></label>
+        <input type="range" id="p-side" min="-300" max="300" step="10" oninput="posText()" onchange="savePos()">
+        <div class="btns" style="margin-top:6px"><button class="btn quiet" onclick="$('p-up').value=520;$('p-side').value=0;posText();savePos()" title="A little below the middle, centred">Back to the usual place</button></div>
+        <p class="help" style="margin-top:4px">The preview on the right shows where they sit. A small face in a bottom corner, and some templates, move the captions out of their own way.</p>
+        <details class="sec" id="lookbox"><summary>Your own caption style <small>font, colours, size; save it under a name to use again</small></summary>
+          <label class="f" for="k-pick">Font <small>20 good caption fonts come with the program</small></label>
+          <select id="k-pick" onchange="pickFont()"></select>
+          <label class="f" for="k-font">Or type the name of a font installed on this computer</label>
+          <input type="text" id="k-font" list="k-fonts" oninput="$('k-pick').value=''"><datalist id="k-fonts"><option>Arial Black</option><option>Impact</option><option>Segoe UI Black</option><option>Bahnschrift</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Georgia</option><option>Comic Sans MS</option><option>Franklin Gothic Heavy</option><option>Montserrat</option><option>Poppins</option></datalist>
+          <div class="three"><div><label class="f" for="k-size">Size</label><input type="number" id="k-size" min="40" max="160"></div>
+            <div><label class="f" for="k-outline">Outline thickness</label><input type="number" id="k-outline" min="0" max="14"></div>
+            <div><label class="f" for="k-words">Words shown at once</label><input type="number" id="k-words" min="1" max="6"></div></div>
+          <div class="two"><div><label class="f" for="k-text">Text colour</label><input type="color" id="k-text" style="height:38px;padding:2px"></div>
+            <div><label class="f" for="k-active">Colour of the spoken word</label><input type="color" id="k-active" style="height:38px;padding:2px"></div></div>
+          <label class="check"><input type="checkbox" id="k-upper"> ALL CAPITALS</label>
+          <div class="btns"><button class="btn" onclick="useLook()">Use this style</button><button class="btn" onclick="useLook(true)">Save this style…</button><button class="btn quiet" id="k-del" hidden onclick="delLook()">Delete this saved style</button></div>
+          <p class="help" style="margin-top:6px">Clips that already have a draft get the new style when you press Make videos.</p>
+        </details>
+          </div></div>
+          <h2 class="sect">Template and opening</h2>
+          <div class="card"><div class="body">
+        <label class="switch"><input type="checkbox" id="o-opening" onchange="saveOpts()"><span><b>Eye-catching first seconds</b>The picture zooms in, the opening text pops up, a short whoosh sound plays, and a thin bar shows how far the clip has played.</span></label>
+        <details class="sec" id="tplbox" open><summary>Template and opening text <small>a card, a post, a news banner</small></summary>
+          <label class="f" for="t-tpl">Template (a ready-made design around the video)</label>
+          <select id="t-tpl" onchange="saveFrame()"></select>
+          <div id="t-card" hidden>
+            <label class="f" for="t-bg">Behind the card</label>
+            <select id="t-bg" onchange="saveFrame()"></select>
+            <div class="two" id="t-cols" hidden><div><label class="f" for="t-c1">Colour</label><input type="color" id="t-c1" style="height:38px;padding:2px" onchange="saveFrame()"></div>
+              <div id="t-c2w"><label class="f" for="t-c2">Second colour</label><input type="color" id="t-c2" style="height:38px;padding:2px" onchange="saveFrame()"></div></div>
+            <div class="btns" id="t-img" hidden style="margin-top:8px"><button class="btn" onclick="$('t-imgfile').click()">Choose an image</button><span class="saved" id="t-imgname"></span></div>
+            <input type="file" id="t-imgfile" accept=".png,.jpg,.jpeg,.webp" hidden onchange="brandFile(this,'card')">
+          </div>
+          <div class="two" id="t-post" hidden><div><label class="f" for="t-name">Name on the post</label><input type="text" id="t-name" maxlength="40" placeholder="the streamer's name" onchange="saveFrame()"></div>
+            <div><label class="f" for="t-handle">Account name (with @)</label><input type="text" id="t-handle" maxlength="40" placeholder="@yourpage" onchange="saveFrame()"></div></div>
+          <label class="f" for="t-hook">Opening text stays for <b id="t-hookv"></b> seconds</label>
+          <input type="range" id="t-hook" min="2" max="60" step="1" oninput="$('t-hookv').textContent=this.value" onchange="act('/api/options',{hook_seconds:+this.value})">
+          <p class="help" style="margin-top:6px">The Post, Breaking news and Text box templates keep the opening text on screen for the whole clip. Clips that already have a draft get the template when you press Make videos, or use "Make this video's drafts again" on a clip.</p>
+        </details>
+          </div></div>
+        </div>
+        <div>
+          <h2 class="sect">Logo, closing text and music</h2>
+          <div class="card"><div class="body">
+        <details class="sec" id="brandbox" open><summary>Logo, closing text and music <small>added to every clip</small></summary>
+          <label class="f">Your logo (a small picture in a corner of every clip)</label>
+          <div class="btns" style="margin-top:0"><button class="btn" onclick="$('g-logofile').click()">Choose an image</button><span class="saved" id="g-logoname"></span><button class="btn quiet" id="g-logooff" hidden onclick="act('/api/options',{brand_logo:''})">Take it off</button></div>
+          <input type="file" id="g-logofile" accept=".png,.jpg,.jpeg,.webp,.gif" hidden onchange="brandFile(this,'logo')">
+          <div class="three"><div><label class="f" for="g-corner">Corner</label><select id="g-corner" onchange="saveBrand()"><option value="top-left">top left</option><option value="top-right">top right</option><option value="bottom-left">bottom left</option><option value="bottom-right">bottom right</option></select></div>
+            <div><label class="f" for="g-size">Size</label><input type="range" id="g-size" min="5" max="50" onchange="saveBrand()"></div>
+            <div><label class="f" for="g-op" title="How solid the logo is. Left: you can see the video through it. Right: fully solid.">How solid</label><input type="range" id="g-op" min="10" max="100" onchange="saveBrand()"></div></div>
+          <label class="f" for="g-outro">Closing text over the last seconds <small>(empty = none)</small></label>
+          <input type="text" id="g-outro" maxlength="60" placeholder="Follow for part 2" onchange="saveBrand()">
+          <label class="f">Background music (plays under the voice)</label>
+          <div class="btns" style="margin-top:0"><button class="btn" onclick="$('g-musicfile').click()">Choose a sound file</button><span class="saved" id="g-musicname"></span><button class="btn quiet" id="g-musicoff" hidden onclick="act('/api/options',{brand_music:''})">Take it off</button></div>
+          <input type="file" id="g-musicfile" accept=".mp3,.m4a,.wav,.ogg,.aac,.flac" hidden onchange="brandFile(this,'music')">
+          <label class="f" for="g-vol">Music loudness</label><input type="range" id="g-vol" min="0" max="50" onchange="saveBrand()">
+          <label class="f" for="g-rise">Music grows louder over the last <b id="g-risev">0</b> seconds <small>(0 = same loudness all the way)</small></label>
+          <input type="range" id="g-rise" min="0" max="20" oninput="$('g-risev').textContent=this.value" onchange="saveBrand()">
+          <p class="help" style="margin-top:6px">Use only music you have the right to use: platforms mute or remove clips with other people's songs. Your logo, closing text and music are added when a draft or a video is made. Press Make videos to add them to clips that already have a draft.</p>
+        </details>
+          </div></div>
+          <h2 class="sect">Thumbnails</h2>
+          <div class="card"><div class="body">
+        <label class="f" for="o-thumb">Thumbnail for each clip <small>(a cover picture, made together with its videos)</small></label>
+        <select id="o-thumb" data-yours onchange="act('/api/options',{thumbnail:val('o-thumb')})"></select>
+        <p class="help" id="thumb-note" style="margin:6px 0 0"></p>
+        <details class="sec" id="thumb-more"><summary>What ChatGPT thumbnails look like <small id="thumb-sum"></small></summary>
+          <label class="switch"><input type="checkbox" id="o-face" onchange="act('/api/options',{thumbnail_face:this.checked})"><span><b>The streamer's face, big and excited</b>When the streamer is visible in the clip, their face is the main thing in the picture, with a shocked or excited look. Used when ChatGPT decides the picture itself.</span></label>
+          <label class="f" for="o-avoid">Things I do not want in thumbnails <small>(optional, in your own words)</small></label>
+          <textarea id="o-avoid" maxlength="500" style="min-height:58px" placeholder="For example: no guns, no blood, no half-naked people, no swear words, no red arrows"></textarea>
+          <div class="btns"><button class="btn" onclick="saveAvoid()">Save this list</button></div>
+          <p class="help" style="margin:6px 0 0">The list is used for every ChatGPT thumbnail, also the ones made from your own description. It is sent to OpenAI with the request. The free thumbnail is a real picture taken from the clip, so the list cannot change it.</p>
+        </details>
+          </div></div>
+          <h2 class="sect">Versions</h2>
+          <div class="card"><div class="body">
+        <p class="help" style="margin:0"><b style="color:var(--text)">A and B versions are chosen on each clip.</b> Open a clip with Edit, go to <b>Versions</b> and tick or untick <i>Make a version B too</i>. Version B is the same clip with the other opening text and title, to test which does better.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="lookprev">
+        <h2 class="sect">Preview <small>one of your clips with these choices</small></h2>
+        <div class="card"><div class="body">
+          <div id="lk-tabs"><button data-w="open" class="on" onclick="lookShow('open')" title="The first seconds: the opening text and the zoom">Start</button><button data-w="mid" onclick="lookShow('mid')" title="The middle: the captions">Middle</button><button data-w="end" onclick="lookShow('end')" title="The last second: the closing text">End</button></div>
+          <div id="lk-phone"><img id="lk-img" alt="A frame of one of your clips, drawn with the choices on this page" hidden><div id="lk-empty">The preview appears here.</div></div>
+          <p class="help" id="lk-note" style="margin:8px 0 0"></p>
+          <div class="btns" style="margin-top:8px"><button class="btn" id="lk-other" onclick="lookOther()" title="Show the same choices on another of your newest clips">Try another clip</button></div>
+          <p class="help" style="margin:8px 0 0">These are real pictures from one of your clips, made the same way as the videos, so the videos will look like this. The preview follows every change on this page after a few seconds. Music cannot be shown.</p>
+        </div></div>
+      </div>
+      </div>
+    </section>

@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from clipper import hw
+from clipper.core import hw
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="the C++ runtime check is for Windows")
 
