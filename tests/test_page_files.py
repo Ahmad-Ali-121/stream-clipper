@@ -89,7 +89,9 @@ def test_the_restart_stamp_sees_every_part_of_the_program(tmp_path, monkeypatch)
     first = review.code_stamp()
     assert first == review.code_stamp()
     target = tmp_path / "clipper" / "video" / "render.py"
-    target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))                   # other line endings: the same code
+    data = target.read_bytes()   # the other kind of line endings, whichever kind this copy was fetched with: the same code
+    target.write_bytes(data.replace(b"\r\n", b"\n") if b"\r\n" in data else data.replace(b"\n", b"\r\n"))
+    assert target.read_bytes() != data
     assert review.code_stamp() == first
     target.write_text(target.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
     assert review.code_stamp() != first
