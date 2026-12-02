@@ -192,3 +192,13 @@ def test_the_page_offers_try_again_where_a_download_failed():
     assert "Approve" not in tile and "redo([" in tile                                       # nothing to approve on a clip that has no video yet
     cli = (SRC / "cli.py").read_text(encoding="utf-8")
     assert 'sub.add_parser("redo"' in cli and "stage_redo(load_config(args.config), args.clips)" in cli
+
+
+def test_the_tests_do_not_depend_on_what_started_them():
+    """Repair runs the setup script from the page, the setup script runs the tests, and the page's own marks used to leak
+    into them. The whole run is also made once with CLIPPER_ASK_FIRST=1 set outside before every push (see HANDOFF)."""
+    import os
+
+    assert "CLIPPER_ASK_FIRST" not in os.environ and "CLIPPER_CONFIG" not in os.environ
+    conftest = (ROOT / "tests" / "conftest.py").read_text(encoding="utf-8")
+    assert 'monkeypatch.delenv("CLIPPER_ASK_FIRST", raising=False)' in conftest and 'monkeypatch.delenv("CLIPPER_CONFIG", raising=False)' in conftest
