@@ -7,6 +7,7 @@ setup puts FFmpeg and TwitchDownloaderCLI). Nothing is hard-coded.
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import subprocess
 import sys
@@ -100,6 +101,58 @@ def find_tool(name: str, data_dir: Path) -> str:
     if not path:
         raise ToolError(f"{name} was not found on PATH or under {data_dir / 'tools'}. Run setup.ps1 to see what is missing.")
     return path
+
+
+# The oldest TwitchDownloader that Twitch still answers. On 1 December 2026 Twitch began to refuse 1.56.5 and older: every
+# recording of every channel came back as "Invalid VOD, deleted/expired VOD possibly?", so no Twitch clip or chat could be
+# fetched. Its makers answered with 1.56.6 the next day. setup.ps1 fetches this same version ($TdVersion): keep the two alike.
+TWITCHDOWNLOADER_MIN = (1, 56, 6)
+TOO_OLD = ("The Twitch download tool on this computer is too old: it is version {have}, and Twitch has refused every version before {need} since "
+           "1 December 2026 (it answers Invalid VOD for every recording). Open Settings, and under Setup check press Repair: it fetches the newer one "
+           "(about 40 MB). Then try this again.")
+_versions: dict[tuple, tuple[int, ...] | None] = {}
+
+
+def tool_version(path: str) -> tuple[int, ...] | None:
+    """The version a tool says it is (``TwitchDownloaderCLI --version``), or None when it does not say. Asked once per file:
+    the Setup check looks every few seconds, and the answer only changes when the file does."""
+    p = Path(path)
+    try:
+        info = p.stat()
+    except OSError:
+        return None
+    key = (str(p), info.st_mtime_ns, info.st_size)
+    if key not in _versions:
+        try:
+            proc = subprocess.run([str(p), "--version"], capture_output=True, text=True, errors="replace", timeout=30, stdin=subprocess.DEVNULL,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            found = re.search(r"(\d+)\.(\d+)\.(\d+)", (proc.stdout or "") + (proc.stderr or ""))
+        except (OSError, subprocess.SubprocessError):
+            found = None
+        _versions[key] = tuple(int(x) for x in found.groups()) if found else None
+    return _versions[key]
+
+
+def twitch_downloader(data_dir: Path) -> str:
+    """TwitchDownloaderCLI, after making sure it is new enough for Twitch. An older one is refused here, in words that say
+    what to press, instead of being run only to come back with "Invalid VOD"."""
+    path = find_tool("TwitchDownloaderCLI", data_dir)
+    have = tool_version(path)
+    if have is not None and have < TWITCHDOWNLOADER_MIN:
+        raise ToolError(TOO_OLD.format(have=".".join(map(str, have)), need=".".join(map(str, TWITCHDOWNLOADER_MIN))))
+    return path
+
+
+def reason_lines(text: str, keep: int = 6) -> list[str]:
+    """The last lines of a failed tool's output that say why it failed.
+
+    A .NET program that crashes (TwitchDownloader) prints one line with the reason and then a page of "   at ..." lines:
+    where in its code it happened. The last six lines of that are all "at ...", and the reason was cut off: the page said it
+    had no plain explanation, and nobody could tell what was wrong. Those lines are left out here, so the reason is kept.
+    """
+    lines = [line for line in (text or "").strip().splitlines() if line.strip()]
+    said = [line.strip() for line in lines if not re.match(r"\s*(at\s|--- End of )", line)]
+    return (said or lines)[-keep:]
 
 
 def _own_group(proc: subprocess.Popen) -> None:
@@ -290,7 +343,7 @@ def run(
             if proc.returncode == 0:
                 log.debug("%s finished in %.1fs", label, time.monotonic() - started)
                 return proc
-            tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-6:]
+            tail = reason_lines(proc.stderr or proc.stdout or "")
             last = f"exit code {proc.returncode}: " + " | ".join(tail)
         if attempt < retries:
             log.warning("%s failed (%s); retry %d of %d in %.0fs", label, last, attempt + 1, retries, retry_wait_s)

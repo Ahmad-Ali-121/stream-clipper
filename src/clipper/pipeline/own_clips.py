@@ -280,6 +280,38 @@ def _own_drafts(source: Source, work: Path, meta: dict, segments: list[tuple[flo
     return ids
 
 
+def stage_redo(cfg: Config, keys: list[str]) -> list[Path]:
+    """Make again the drafts of clips that could not be made: download, captions, text, draft video.
+
+    ``keys`` are "<video folder>/<clip>". For a clip whose download failed (the internet dropped, or Twitch refused the
+    download tool, as it did for every recording from 1 December 2026 until the tool was renewed) the moment is still on the
+    site for days, so nothing is lost: the same piece is fetched again. A clip that still cannot be made keeps its reason.
+    """
+    from ..core.work import update_clip
+
+    by_video: dict[str, list[str]] = {}
+    for key in keys:
+        video, _, clip = str(key).partition("/")
+        if video and clip:
+            by_video.setdefault(video, []).append(clip)
+    made: list[Path] = []
+    for video, ids in by_video.items():
+        folder = cfg.data_dir / "work" / video
+        states = {cid: read_json(folder / "clips" / cid / "clip.json", {}) for cid in ids}
+        ids = [cid for cid in ids if states[cid] and states[cid].get("status") not in ("rejected", "deleted")]
+        url = next((s.get("vod_url") for s in states.values() if s.get("vod_url")), None)
+        if not ids:
+            continue
+        if not url:
+            log.error("%s: these clips do not say which video they come from, so they cannot be made again: %s", video, ", ".join(ids))
+            continue
+        for cid in ids:
+            update_clip(folder / "clips" / cid / "clip.json", {}, drop=("error",))  # the old reason goes; a new failure writes its own
+        log.info("%s: trying %d clip(s) again: %s", video, len(ids), ", ".join(ids))
+        made += _make_own(url, cfg, ids)
+    return made
+
+
 def _make_own(url: str, cfg: Config, ids: list[str]) -> list[Path]:
     failed: list[str] = []
     stage_fetch(url, cfg, only=ids, failed=failed)

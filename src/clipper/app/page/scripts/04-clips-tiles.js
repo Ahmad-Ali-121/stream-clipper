@@ -58,7 +58,11 @@ function cardHtml(c){
    +(c.status!=='candidate'||c.held?'<button class="btn" onclick="save(\''+k+'\',{status:\'candidate\',held:false})">Back to review</button>':'')
    +(c.status!=='rejected'?'<button class="btn bad" onclick="save(\''+k+'\',{status:\'rejected\'})">Reject</button>':'');
   /* On the tile: the one or two things most people do next. Everything else is in the editor. */
-  const quick=where==='candidate'?'<button class="btn ok" title="Approve: its videos are made when you press Make videos" onclick="save(\''+k+'\',{status:\'approved\'})">'+ICON.check+'Approve</button><button class="btn bad" title="Reject: it goes to the Rejected list and no video is made of it. You can take it back from there" onclick="save(\''+k+'\',{status:\'rejected\'})">Reject</button>'
+  /* A clip whose video could not be made (its download failed) can only be tried again or given up: there is nothing to approve yet. */
+  const failed=!!c.error&&!c.video&&where!=='bin'&&where!=='rejected';
+  const quick=failed?'<button class="btn primary" title="Download this moment again and make its draft. The moment stays on the site for days, so nothing is lost" onclick="redo([\''+k+'\'])">Try again</button>'
+      +(where==='candidate'?'<button class="btn bad" title="Give this clip up: it goes to the Rejected list" onclick="save(\''+k+'\',{status:\'rejected\'})">Reject</button>':'')
+    :where==='candidate'?'<button class="btn ok" title="Approve: its videos are made when you press Make videos" onclick="save(\''+k+'\',{status:\'approved\'})">'+ICON.check+'Approve</button><button class="btn bad" title="Reject: it goes to the Rejected list and no video is made of it. You can take it back from there" onclick="save(\''+k+'\',{status:\'rejected\'})">Reject</button>'
     :where==='pending'?'<button class="btn ok" onclick="save(\''+k+'\',{status:\'approved\'})">'+ICON.check+'Approve</button>'
     :where==='approved'?'<button class="btn" title="Make the videos of this one clip now, and leave the other approved clips for later" onclick="makeOne(\''+k+'\')">Make now</button>'
     :where==='rejected'?'<button class="btn" onclick="save(\''+k+'\',{status:\'candidate\',held:false})">Back to review</button>'
@@ -80,7 +84,8 @@ function cardHtml(c){
      :(c.ai_judged&&c.ai_reason?'<div class="ai">'+esc(c.ai_reason)+'</div>':''))
    +(c.campaign?'<div class="issues"><b>'+esc(c.campaign)+':</b> '+((c.campaign_issues||[]).some(i=>i.level==='fail')?'<span style="color:var(--bad)">does not meet the rules yet</span>':'meets the rules that can be checked')
       +((c.campaign_issues||[]).length?'<ul>'+c.campaign_issues.map(i=>'<li class="'+(i.level==='fail'?'fail':'')+'">'+(i.level==='fail'?'Fix: ':'Check by hand: ')+esc(i.message)+'</li>').join('')+'</ul>':'')+'</div>':'')
-   +(c.error?'<div class="cliperr">'+plainHtml(c.error,'This clip has a problem'+(/^\d\d:\d\d:\d\d /.test(c.error)?' (at '+c.error.slice(0,5)+')':'')+':')+'<button class="x" title="Close this message" aria-label="Close this message" onclick="clearErr(\''+k+'\')">×</button></div>':'')
+   +(c.error?'<div class="cliperr">'+plainHtml(c.error,'This clip has a problem'+(/^\d\d:\d\d:\d\d /.test(c.error)?' (at '+c.error.slice(0,5)+')':'')+':')+'<button class="x" title="Close this message" aria-label="Close this message" onclick="clearErr(\''+k+'\')">×</button>'
+      +(!c.video?'<div class="btns" style="margin-top:8px"><button class="btn primary" onclick="redo([\''+k+'\'])" title="Download this moment again and make its draft">Try again</button></div>':'')+'</div>':'')
    +(c.notes?'<div class="ai"><b>Note:</b> '+esc(c.notes)+'</div>':'')
    +((c.files||[]).length?'<div class="ai"><b>Finished file'+(c.files.length>1?'s':'')+' in the ready folder:</b> '+c.files.map(esc).join(' · ')+'</div>':'')
    +'<div class="said">'+(c.transcript?'“'+esc(c.transcript)+'”':'<span style="color:var(--muted)">The words of this clip are not written down yet.</span>')+'</div>'
@@ -146,6 +151,9 @@ function drawFilters(clips,shownList){
   $('filters').innerHTML=[['candidate','To review'],['approved','Approved'],['pending','Pending'],['done','Done'],['rejected','Rejected'],['all','All']].concat(n.bin||filter==='bin'?[['bin','Bin']]:[]).map(f=>
     '<button class="chipbtn'+(filter===f[0]?' on':'')+(['pending','rejected','all','bin'].includes(f[0])?' minor':'')+'" onclick="setFilter(\''+f[0]+'\')">'+f[1]+'<i>'+(f[0]==='all'?clips.length-n.bin:(n[f[0]]||0))+'</i></button>').join('');
   if(filter==='rejected'&&n.rejected)$('filters').insertAdjacentHTML('beforeend','<button class="chipbtn act" style="color:var(--bad)" onclick="delRejected('+n.rejected+')">Move all rejected to the bin</button>');
+  /* every clip of this list whose video could not be made, in one press */
+  const fails=clips.filter(c=>c.error&&!c.video&&!c.binned&&c.status!=='rejected'&&(filter==='all'||place(c)===filter)).length;
+  if(fails&&HAS_PANEL)$('filters').insertAdjacentHTML('beforeend','<button class="chipbtn act" title="Downloads each of these moments again and makes its draft, one after another" onclick="redoAll()">Try the '+fails+' failed clip'+(fails>1?'s':'')+' again</button>');
   if(filter==='bin'&&n.bin)$('filters').insertAdjacentHTML('beforeend','<button class="chipbtn act" data-yours style="color:var(--bad)" title="Removes every clip in the bin for good, now" onclick="cleanNow(\'bin\')">Empty the bin now</button>');
   if(filter==='approved'&&n.approved)$('filters').insertAdjacentHTML('beforeend','<button class="chipbtn act" data-yours title="Takes every approved clip out of Make videos. They wait in the Pending list, not mixed into To review" onclick="holdApproved('+n.approved+')">Move all '+n.approved+' to Pending</button>');
   $('n-count').textContent=n.candidate||'';$('n-count').dataset.n=n.candidate;drawVideos(clips);

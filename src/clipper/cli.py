@@ -267,6 +267,16 @@ def _cmd_range(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_redo(args: argparse.Namespace) -> int:
+    from .pipeline import stage_redo
+
+    made = stage_redo(load_config(args.config), args.clips)
+    for video in made:
+        print(f"DRAFT  {video}")
+    print("1 draft is ready to review." if len(made) == 1 else f"{len(made)} drafts are ready to review.")
+    return 0
+
+
 def _cmd_cut(args: argparse.Namespace) -> int:
     from .pipeline import parse_clock, stage_cut
 
@@ -448,6 +458,10 @@ def build_parser() -> argparse.ArgumentParser:
     cu.add_argument("--ranges", help="several separate stretches of the video, each its own clip, in seconds: 750-790,3725-3770")
     cu.add_argument("--pieces", help="with --range: the pieces to make, in seconds from the start of that part, e.g. 0-45,45-110")
     cu.set_defaults(func=_cmd_cut)
+
+    rd = sub.add_parser("redo", help="make again the drafts of clips that could not be made (their download failed)")
+    rd.add_argument("clips", nargs="+", help="each clip as <video folder>/<clip>, for example twitch_123456789/0h10m00s")
+    rd.set_defaults(func=_cmd_redo)
 
     rg = sub.add_parser("range", help="download one part of a video once, to mark the cuts on the review page's cutting board")
     rg.add_argument("source", help="a YouTube or Twitch video link, or the path of a video file on this computer")

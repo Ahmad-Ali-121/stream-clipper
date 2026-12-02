@@ -16,7 +16,7 @@ from pathlib import Path
 from ..core import progress
 from ..config import Config
 from ..core.sources import Source
-from ..core.tools import ToolError, find_tool, run
+from ..core.tools import ToolError, find_tool, run, twitch_downloader
 from ..core.work import done, write_json
 
 log = logging.getLogger(__name__)
@@ -106,7 +106,7 @@ def fetch_chat(source: Source, work: Path, cfg: Config, refresh: bool = False) -
     if source.platform == "twitch":
         run(
             [
-                find_tool("TwitchDownloaderCLI", cfg.data_dir), "chatdownload",
+                twitch_downloader(cfg.data_dir), "chatdownload",
                 "-u", source.video_id, "-o", str(part),
                 "--collision", "Overwrite", "--banner", "false", "--temp-path", str(tmp_dir),
             ],
@@ -199,7 +199,7 @@ def fetch_range(source: Source, start_s: float, end_s: float, out: Path, cfg: Co
         return out
     if source.platform == "twitch":
         cmd = [
-            find_tool("TwitchDownloaderCLI", cfg.data_dir), "videodownload",
+            twitch_downloader(cfg.data_dir), "videodownload",
             "-u", source.video_id, "-o", str(part),
             "-b", f"{int(start_s * 1000)}ms", "-e", f"{int(end_s * 1000)}ms",
             "--ffmpeg-path", ffmpeg, "--collision", "Overwrite", "--banner", "false",

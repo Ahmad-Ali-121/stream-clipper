@@ -181,7 +181,7 @@ def serve(works: list[Path], title: str, port: int = 8765, cfg=None, every_strea
                        "/api/health/check": "start_full_check", "/api/health/repair": "start_repair", "/api/health/update": "start_update",
                        "/api/setup/install": "setup_install", "/api/setup/signin": "setup_signin", "/api/setup/refresh": "setup_refresh", "/api/setup/finish": "setup_finish",
                        "/api/restart": "restart", "/api/voice/check": "check_voice", "/api/keys/save": "save_key", "/api/clean": "clean_now",
-                       "/api/health/doctor": "start_doctor"}
+                       "/api/health/doctor": "start_doctor", "/api/redo": "start_redo"}
             if self.path.startswith("/api/brand/upload") and cfg is not None and control:
                 return self.post_brand_file(cfg, control)
             if self.path.startswith("/api/upload") and cfg is not None:
@@ -192,7 +192,7 @@ def serve(works: list[Path], title: str, port: int = 8765, cfg=None, every_strea
                 try:
                     body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))) or b"{}")
                     name = actions[self.path]
-                    result = getattr(control, name)(body) if name in ("save", "start_watch", "start_run", "start_cut", "start_range", "start_range_cut", "clip_now", "start_finish", "stop_finish", "setup_install", "setup_signin", "setup_finish", "check_voice", "save_key", "clean_now") else getattr(control, name)()
+                    result = getattr(control, name)(body) if name in ("save", "start_watch", "start_run", "start_cut", "start_redo", "start_range", "start_range_cut", "clip_now", "start_finish", "stop_finish", "setup_install", "setup_signin", "setup_finish", "check_voice", "save_key", "clean_now") else getattr(control, name)()
                 except (ValueError, TypeError) as e:
                     return self._send(400, str(e).encode(), "text/plain")
                 if isinstance(result, dict) and "watching" in result:

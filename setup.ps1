@@ -14,7 +14,10 @@ Set-Location $PSScriptRoot
 # Two addresses for the same FFmpeg build: the author's site, and his copy on GitHub for when the site is unreachable.
 $FfmpegUrl = 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.2-essentials_build.zip',
              'https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip'
-$TdUrl     = 'https://github.com/lay295/TwitchDownloader/releases/download/1.56.5/TwitchDownloaderCLI-1.56.5-Windows-x64.zip'
+# Twitch refuses TwitchDownloader older than this since 1 December 2026 (every recording comes back as "Invalid VOD").
+# src/clipper/core/tools.py holds the same number (TWITCHDOWNLOADER_MIN): keep the two alike.
+$TdVersion = '1.56.6'
+$TdUrl     = "https://github.com/lay295/TwitchDownloader/releases/download/$TdVersion/TwitchDownloaderCLI-$TdVersion-Windows-x64.zip"
 
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     Write-Host 'uv is not installed. Install it from https://docs.astral.sh/uv/ and run this script again.' -ForegroundColor Red
@@ -50,12 +53,26 @@ if (-not (Test-Path config.local.yaml)) {
     Write-Host "Wrote config.local.yaml (data_dir = $DataDir)"
 }
 
-function Get-Tool($name, $urls, $folder) {
-    if ((Get-Command $name -ErrorAction SilentlyContinue) -or (Get-ChildItem $tools -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue)) {
-        Write-Host "  OK       $name"
-        return
+function Get-Tool($name, $urls, $folder, $minVersion = '') {
+    $have = Get-ChildItem $tools -Recurse -Filter "$name.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($have -or (Get-Command $name -ErrorAction SilentlyContinue)) {
+        # A tool that is here but older than the program needs is fetched again and put in place of the old one.
+        $old = $false
+        if ($minVersion -and $have) {
+            # The tool prints its version on the error channel. With errors set to stop the script (as they are here), Windows
+            # PowerShell would take that line for a failure and end the whole setup, so the setting is eased for this one call.
+            $was = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+            try { $said = (& $have.FullName --version 2>&1 | ForEach-Object { "$_" } | Out-String) } catch { $said = '' } finally { $ErrorActionPreference = $was }
+            if ($said -match '(\d+)\.(\d+)\.(\d+)') { $old = ([version]"$($Matches[1]).$($Matches[2]).$($Matches[3])" -lt [version]$minVersion) }
+        }
+        if (-not $old) {
+            Write-Host "  OK       $name"
+            return
+        }
+        Write-Host "  The $name on this computer is older than $minVersion, which is needed now. Fetching the newer one ..."
     }
-    $zip = Join-Path $dl "$folder.zip"
+    # named after the file it is, so that a half-fetched older version is never continued with the bytes of a newer one
+    $zip = Join-Path $dl ([IO.Path]::GetFileName(@($urls)[0]))
     Write-Host "  Getting  $name ..."
     # curl resumes (-C -) and retries, because the connection drops. If one address keeps failing, the next is tried.
     $ok = $false
@@ -68,7 +85,11 @@ function Get-Tool($name, $urls, $folder) {
     if (-not $ok) {
         throw "download of $name failed. Check the internet connection (a firewall, antivirus or the provider may be blocking it) and run this script again."
     }
-    Expand-Archive -Path $zip -DestinationPath (Join-Path $tools $folder) -Force
+    try {
+        Expand-Archive -Path $zip -DestinationPath (Join-Path $tools $folder) -Force
+    } catch {
+        throw "$name could not be put in place ($($_.Exception.Message)). If the program is watching a channel or making clips, it is using the old one: stop that, then press Repair again."
+    }
     Write-Host "  OK       $name (installed under $tools)"
 }
 
@@ -91,7 +112,7 @@ function Write-RuntimeNote {
 }
 
 Get-Tool 'ffmpeg' $FfmpegUrl 'ffmpeg'
-Get-Tool 'TwitchDownloaderCLI' $TdUrl 'twitchdownloader'
+Get-Tool 'TwitchDownloaderCLI' $TdUrl 'twitchdownloader' $TdVersion
 $models = Join-Path $DataDir 'models'
 New-Item -ItemType Directory -Force $models | Out-Null
 $yunet = Join-Path $models 'face_detection_yunet_2023mar.onnx'

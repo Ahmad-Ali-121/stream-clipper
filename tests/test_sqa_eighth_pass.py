@@ -286,7 +286,7 @@ def test_times_that_cannot_be_are_said_beside_the_time_boxes():
 
 
 def test_the_tile_names_its_buttons_and_its_score():
-    tile = PAGE[PAGE.index("const quick=where==='candidate'?"):PAGE.index("return '<div class=\"edhead\">")]
+    tile = PAGE[PAGE.index("const quick=failed?"):PAGE.index("return '<div class=\"edhead\">")]
     assert ">Reject</button>" in tile and "ICON.x" not in tile                        # a word, not a bare red cross
     for piece in (">Score '+c.points+'</span>", '<div class="tstat">', ".clips[data-filter=all] .tstat{display:block}", "'In the bin · '+c.bin_days_left",
                   "No clip matches your search.", ">Finish selecting</button>", "(c.made?'The finished video':'Draft with captions')"):

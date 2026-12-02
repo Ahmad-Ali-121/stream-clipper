@@ -147,6 +147,16 @@ class Jobs:
         cmd += ["--no-part-label"] if raw.get("part_label") is False else []
         return self._start_job(cmd, f"making {len(pieces)} clip(s) from the cutting board")
 
+    def start_redo(self, raw: dict) -> dict:
+        """Make again the drafts of clips that could not be made (the same as ``clipper redo``)."""
+        import re
+
+        self._captions_first()
+        keys = [str(k) for k in (raw.get("keys") or []) if isinstance(k, str)][:300]
+        if not keys or not all(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", k) for k in keys):
+            raise ValueError("No clip was named to try again.")
+        return self._start_job(["redo", *keys], f"trying {len(keys)} clip(s) again: {', '.join(keys[:6])}{' ...' if len(keys) > 6 else ''}")
+
     def start_cut(self, raw: dict) -> dict:
         """Make clips from a range the person chose (the same as ``clipper cut``), as the one finished-stream job."""
         from ...pipeline import parse_clock, split_range

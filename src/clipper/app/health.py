@@ -81,14 +81,24 @@ def check_update(cfg: Config) -> dict:
 def quick_checks(cfg: Config) -> list[dict]:
     from ..core import hw
     from ..writing import llm
-    from ..core.tools import ToolError, find_tool
+    from ..core.tools import TWITCHDOWNLOADER_MIN, ToolError, find_tool, tool_version
 
     out: list[dict] = []
     for tool, what in (("ffmpeg", "FFmpeg (cuts and makes the videos)"), ("TwitchDownloaderCLI", "TwitchDownloader (downloads the chat and the parts of a stream that become clips)")):
         try:
-            out.append(_item(tool, what, "ok", find_tool(tool, cfg.data_dir)))
+            path = find_tool(tool, cfg.data_dir)
         except ToolError:
             out.append(_item(tool, what, "bad", f"not found in {cfg.data_dir / 'tools'}", RERUN_SETUP))
+            continue
+        have = tool_version(path) if tool == "TwitchDownloaderCLI" else None
+        if have is not None and have < TWITCHDOWNLOADER_MIN:
+            need = ".".join(map(str, TWITCHDOWNLOADER_MIN))
+            out.append(_item(tool, what, "bad", f"version {'.'.join(map(str, have))} is on this computer. Twitch has refused every version before {need} since 1 December 2026: "
+                             "with this one no Twitch clip and no Twitch chat can be downloaded (it answers Invalid VOD for every recording). YouTube and Kick are not affected.",
+                             f"Stop watching first, then press Repair below. It fetches version {need} (about 40 MB) and puts it in place of the old one. "
+                             "After that, press Try again on the clips that could not be made."))
+        else:
+            out.append(_item(tool, what, "ok", path + (f" (version {'.'.join(map(str, have))})" if have else "")))
     models = cfg.data_dir / "models"
     face = models / "face_detection_yunet_2023mar.onnx"
     out.append(_item("face", "Face detection model (finds the streamer's face for the picture)", "ok" if face.exists() else "bad",

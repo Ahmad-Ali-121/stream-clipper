@@ -113,6 +113,16 @@ async function delClip(key,forever){
   const el=$(domId(key)); if(el){if(openKey===key)closeClip(true);if(r.binned)el.dataset.m='';else el.remove()}
   toast(r.binned?'Moved to the bin. You can bring it back for '+r.days+' days: My clips, Bin.':'Clip deleted for good'+(r.mb?' ('+r.mb+' MB freed)':'')); loadClips();
 }
+/* ---- try again: a clip whose download failed is fetched and drafted once more ---- */
+async function redo(keys){
+  if(!keys.length)return;
+  if(document.activeElement)document.activeElement.blur();
+  const r=await send('/api/redo',{keys:keys}); if(r.error){toast(r.error,true);return}
+  show(r);for(const k of keys){const el=$(domId(k));if(el)el.dataset.m=''}
+  toast(keys.length===1?'Trying this clip again. It takes a minute or two; its video appears here when it is ready.':'Trying '+keys.length+' clips again, one after another. Each takes a minute or two; their videos appear here as they get ready.');
+  loadClips();
+}
+function redoAll(){redo(known.filter(c=>c.error&&!c.video&&!c.binned&&c.status!=='rejected'&&(filter==='all'||place(c)===filter)).map(c=>c.key))}
 async function restoreClip(key){
   const r=await send('/api/clip/'+key+'/restore',{}); if(r.error){toast(r.error,true);return}
   /* The button just pressed has the keyboard's attention, and a tile that has it is left alone by the redraw: the tile

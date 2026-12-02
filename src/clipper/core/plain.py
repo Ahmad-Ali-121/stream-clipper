@@ -18,6 +18,17 @@ import re
 
 # (pattern, what happened, what to do)
 RULES: list[tuple[str, str, str]] = [
+    # ---- Twitch and its download tool ----
+    (r"twitch download tool on this computer is too old",
+     "The Twitch download tool on this computer is too old. Since 1 December 2026 Twitch refuses older versions, so no Twitch clip can be downloaded with it.",
+     "Open Settings and, under Setup check, press Repair: it fetches the newer tool (about 40 MB). Then press Try again on the clip."),
+    # what clips made before 3 December 2026 still carry: only the trail of the tool's crash was kept, without its reason
+    (r"twitch (range|chat) download failed: exit code 3762504530",
+     "The Twitch download tool stopped with a fault while fetching this. Since 1 December 2026 that happens for every Twitch recording when the tool on this computer is older than version 1.56.6: Twitch refuses it.",
+     "Open Settings and look at Setup check. If TwitchDownloader is red, stop watching and press Repair. Then press Try again on this clip: the moment is still on Twitch, so nothing is lost."),
+    (r"invalid vod, deleted.expired vod possibly",
+     "Twitch did not hand this recording over to the download tool. Either the recording was deleted or has expired on Twitch, or the download tool on this computer is one that Twitch no longer accepts.",
+     "Open Settings and look at Setup check. If TwitchDownloader is red, press Repair, then press Try again on the clip. If it is green, the recording is gone from Twitch and this clip cannot be made: reject it."),
     # ---- a piece of your own ----
     (r"is after the end of the video",
      "The end time you chose is after the end of the video.",

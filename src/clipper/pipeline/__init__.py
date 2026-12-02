@@ -32,4 +32,5 @@ from .own_clips import (  # noqa: F401
     MAX_PART_S, MIN_PART_S, _chosen_range, _make_own, _own_drafts, check_segments, fresh_meta, parse_clock, range_id, split_range,
     stage_cut, stage_cut_list, stage_cut_range, stage_range,
 )
+from .own_clips import stage_redo  # noqa: F401
 from .text import COPY_FIELDS, SHOWS, stage_write, write_clip_copy  # noqa: F401
