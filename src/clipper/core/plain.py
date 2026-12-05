@@ -22,13 +22,22 @@ RULES: list[tuple[str, str, str]] = [
     (r"twitch download tool on this computer is too old",
      "The Twitch download tool on this computer is too old. Since 1 December 2026 Twitch refuses older versions, so no Twitch clip can be downloaded with it.",
      "Open Settings and, under Setup check, press Repair: it fetches the newer tool (about 40 MB). Then press Try again on the clip."),
-    # what clips made before 3 December 2026 still carry: only the trail of the tool's crash was kept, without its reason
-    (r"twitch (range|chat) download failed: exit code 3762504530",
-     "The Twitch download tool stopped with a fault while fetching this. Since 1 December 2026 that happens for every Twitch recording when the tool on this computer is older than version 1.56.6: Twitch refuses it.",
-     "Open Settings and look at Setup check. If TwitchDownloader is red, stop watching and press Repair. Then press Try again on this clip: the moment is still on Twitch, so nothing is lost."),
+    # Twitch said no to the quality that was asked for. Until 6 December 2026 the program let the tool take the best
+    # quality, and Twitch gives the ones above 1080p (1440p, 4K) to signed-in viewers only.
+    (r"twitch (range|chat) download failed[\s\S]{0,900}403 \(forbidden\)",
+     "Twitch refused to hand over this video in the picture quality that was asked for. This channel streams above 1080p (1440p or 4K), and Twitch gives those qualities to signed-in viewers only; older versions of this program asked for the best quality there is.",
+     "If the line \"A new version of Stream Clipper is ready\" is at the top of the page, press Update now first: the new version downloads such channels in 1080p. Then press Try again on this clip. The moment is still on Twitch, so nothing is lost. If it fails the same way after the update, the recording is for subscribers only and this clip cannot be made: reject it."),
     (r"invalid vod, deleted.expired vod possibly",
      "Twitch did not hand this recording over to the download tool. Either the recording was deleted or has expired on Twitch, or the download tool on this computer is one that Twitch no longer accepts.",
      "Open Settings and look at Setup check. If TwitchDownloader is red, press Repair, then press Try again on the clip. If it is green, the recording is gone from Twitch and this clip cannot be made: reject it."),
+    # what clips made before 3 December 2026 still carry: only the trail of the tool's crash was kept, without its reason
+    (r"twitch (range|chat) download failed: exit code 3762504530:?\s+at ",
+     "The Twitch download tool stopped with a fault while fetching this. Since 1 December 2026 that happens for every Twitch recording when the tool on this computer is older than version 1.56.6: Twitch refuses it.",
+     "Open Settings and look at Setup check. If TwitchDownloader is red, stop watching and press Repair. Then press Try again on this clip: the moment is still on Twitch, so nothing is lost."),
+    # any other crash of the tool: say only what is known, and never blame an old tool for it
+    (r"twitch (range|chat) download failed: exit code 3762504530",
+     "The Twitch download tool stopped with a fault while fetching this. What Twitch answered is under Technical details.",
+     "Press Try again on this clip: the moment is still on Twitch, so nothing is lost. If it fails the same way, press Update now if the page offers a new version, or open Settings and press Repair under Setup check, then try once more."),
     # ---- a piece of your own ----
     (r"is after the end of the video",
      "The end time you chose is after the end of the video.",

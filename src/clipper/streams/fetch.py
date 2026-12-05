@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import sys
+import time
 from pathlib import Path
 
 from ..core import progress
@@ -168,6 +170,61 @@ def _kick_chat(source: Source, work: Path, out: Path) -> Path:
     return out
 
 
+_QUALITY: dict[str, tuple[float, str]] = {}  # recording -> (when asked, the quality chosen), so a job of many clips asks once
+
+
+def twitch_qualities(listing: str) -> list[tuple[int, int]]:
+    """(height, frames a second) of every picture quality in the list Twitch gives a viewer who is not signed in.
+
+    ``listing`` is what ``TwitchDownloaderCLI info -f m3u8`` prints. The qualities Twitch keeps for signed-in viewers
+    (above 1080p, since December 2026) are not in that list, which is exactly why it is used. Frames are 0 when not said."""
+    found = []
+    for line in listing.splitlines():
+        size = re.search(r"RESOLUTION=(\d+)x(\d+)", line) if line.startswith("#EXT-X-STREAM-INF") else None
+        if size:
+            rate = re.search(r"FRAME-RATE=(\d+(?:\.\d+)?)", line)
+            found.append((int(size.group(2)), round(float(rate.group(1))) if rate else 0))
+    return found
+
+
+def pick_quality(found: list[tuple[int, int]], max_height: int) -> str:
+    """The name to ask the tool for: the tallest picture not taller than ``max_height`` (the smallest there is, if all
+    are taller), with its frames a second, so that the tool finds exactly that one and never falls back to "the best"."""
+    if not found:
+        return f"{max_height}p"
+    fits = [f for f in found if f[0] <= max_height]
+    height, rate = max(fits) if fits else min(found)
+    return f"{height}p{rate}" if rate else f"{height}p"
+
+
+def twitch_quality(video_id: str, cfg: Config) -> str:
+    """Which picture quality to download a Twitch recording in: one that Twitch really offers without signing in.
+
+    The tool treats a quality the recording does not have as "take the best", and the best can be one Twitch refuses, so
+    the recording's own list is asked for first. When that list cannot be read, the height from the settings is asked for
+    by name (still better than no name: "1080p" is found on a 1440p channel that also has 1080p)."""
+    cap = min(cfg.fetch.max_height, 1080)  # clips are made 1080 wide; nothing above 1080p is offered without signing in
+    known = _QUALITY.get(video_id)
+    if known and time.time() - known[0] < 900:
+        return known[1]
+    try:
+        proc = run([twitch_downloader(cfg.data_dir), "info", "--id", video_id, "-f", "m3u8", "--banner", "false", "--log-level", "None"],
+                   timeout_s=90, retries=1, retry_wait_s=3, what="asking Twitch which picture qualities this recording has")
+        found = twitch_qualities(proc.stdout)
+    except ToolError as e:
+        # The download that follows asks Twitch again and says why, should the recording really be gone.
+        log.warning("the list of picture qualities could not be read, so %dp is asked for by name: %s", cap, str(e)[:300])
+        return f"{cap}p"
+    if not found:
+        log.warning("Twitch listed no picture quality for recording %s; %dp is asked for by name", video_id, cap)
+        return f"{cap}p"
+    quality = pick_quality(found, cap)
+    if max(found)[0] > cap or not any(f[0] <= cap for f in found):
+        log.info("recording %s is offered as %s; downloading %s", video_id, ", ".join(f"{h}p{r or ''}" for h, r in sorted(found, reverse=True)), quality)
+    _QUALITY[video_id] = (time.time(), quality)
+    return quality
+
+
 def fetch_range(source: Source, start_s: float, end_s: float, out: Path, cfg: Config) -> Path:
     """Download just [start_s, end_s] of the VOD to ``out`` (mp4). Skips if already there."""
     if done(out):
@@ -205,8 +262,9 @@ def fetch_range(source: Source, start_s: float, end_s: float, out: Path, cfg: Co
             "--ffmpeg-path", ffmpeg, "--collision", "Overwrite", "--banner", "false",
             "--temp-path", str(cfg.data_dir / "tmp"),
         ]
-        if cfg.fetch.max_height < 1080:
-            cmd += ["-q", f"{cfg.fetch.max_height}p"]
+        # Always named: left to itself the tool takes the best quality there is, and Twitch gives the ones above 1080p
+        # (1440p, 4K) to signed-in viewers only, so every clip of such a channel failed with "403 (Forbidden)".
+        cmd += ["-q", twitch_quality(source.video_id, cfg)]
         what = "Twitch range download"
     else:
         h = cfg.fetch.max_height

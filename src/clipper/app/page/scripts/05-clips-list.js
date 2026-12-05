@@ -119,6 +119,12 @@ async function redo(keys){
   if(document.activeElement)document.activeElement.blur();
   const r=await send('/api/redo',{keys:keys}); if(r.error){toast(r.error,true);return}
   show(r);for(const k of keys){const el=$(domId(k));if(el)el.dataset.m=''}
+  /* another job is working: the clips wait for their turn and are started by the program when that job ends */
+  if(r.queued!==undefined){
+    toast(r.queued?(r.queued===1?'This clip waits for its turn':r.queued+' clips wait for their turn')+': another job is working right now, and the program tries '+(r.queued===1?'it':'them')+' again by itself as soon as that job ends. You do not need to press anything.'+(r.redo_waiting>r.queued?' ('+r.redo_waiting+' clips are waiting in all.)':'')
+      :(keys.length===1?'This clip is already being tried again, or waits for its turn.':'These clips are already being tried again, or wait for their turn.')+' Nothing more to press.');
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',9000);  /* long enough to read */
+    loadClips();return}
   toast(keys.length===1?'Trying this clip again. It takes a minute or two; its video appears here when it is ready.':'Trying '+keys.length+' clips again, one after another. Each takes a minute or two; their videos appear here as they get ready.');
   loadClips();
 }

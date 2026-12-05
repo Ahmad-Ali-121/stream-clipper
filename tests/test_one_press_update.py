@@ -172,9 +172,12 @@ def _clip(tmp_path, cid, **extra):
 def test_failed_clips_are_tried_again_by_themselves_twice_at_most(tmp_path, monkeypatch):
     c = control.Control(_cfg(tmp_path))
     _clip(tmp_path, "0h10m00s")
-    _clip(tmp_path, "0h20m00s", status="approved", auto_retries=1)
+    from clipper.app import review
+
+    mine = review.RUNNING_STAMP                                                           # tries count per version of the program
+    _clip(tmp_path, "0h20m00s", status="approved", auto_retries=1, auto_retries_by=mine)
     _clip(tmp_path, "0h30m00s", status="rejected")                                        # given up by the person
-    _clip(tmp_path, "0h40m00s", auto_retries=2)                                           # the program tried it twice already
+    _clip(tmp_path, "0h40m00s", auto_retries=2, auto_retries_by=mine)                     # this version tried it twice already
     fine = _clip(tmp_path, "0h50m00s")
     (fine / "source.mp4").write_bytes(b"v" * 2000)                                        # its video is there: another kind of problem
     old = _clip(tmp_path, "1h00m00s")

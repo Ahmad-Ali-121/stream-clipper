@@ -45,6 +45,9 @@ class Control(SavingOptions, Watching, Jobs, MakingVideos, SetupAndUpdate, AiCon
         self.run_proc: subprocess.Popen | None = None  # "analyse a finished stream", the same as `clipper run URL`
         self.run_log_path = cfg.data_dir / "run.log"
         self.run_problem = ""
+        self.redo_now: set[str] = set()  # the clips the running "try again" job is working on
+        self.redo_waiting: list[str] = []  # clips whose Try again was pressed while another job ran: started when it ends
+        self._redo_waiter = False
         self.maint = {"name": "", "running": False, "lines": []}  # the one maintenance job: full check, repair or update
         self.health_started = False
         self.update_asked = 0.0  # when GitHub was last asked for a newer version
@@ -110,7 +113,7 @@ class Control(SavingOptions, Watching, Jobs, MakingVideos, SetupAndUpdate, AiCon
             "watching": self.watching(), "watch_log": tail, "watch_problem": self.watch_problem,
             "finishing": self.finishing, "finish_log": self.finish_lines[-200:], "finish_stopping": self.finish_stopping if self.finishing else "",
             "finish_stopped": bool(self.finish_stopping) and not self.finishing, "finish_left": self.finish_left,
-            "running": self.running(), "run_log": self._run_tail(), "run_problem": self.run_problem,
+            "running": self.running(), "run_log": self._run_tail(), "run_problem": self.run_problem, "redo_waiting": len(self.redo_waiting),
             "run_progress": self._progress(self.progress_path, self.running()),
             "finish_percent": self._progress(self.finish_progress_path, self.finishing),
             "ai": self._ai_status(),

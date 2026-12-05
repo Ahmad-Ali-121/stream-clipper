@@ -37,6 +37,7 @@ class Jobs:
 
     def _new_job(self) -> None:
         """Forget the last job's percentage, so a new job never starts by showing the old one's."""
+        self.redo_now = set()  # whichever job starts now, the clips of the last "try again" are no longer being tried
         try:
             self.progress_path.unlink(missing_ok=True)
         except OSError:  # the page is reading it this instant; the new job replaces it within half a second anyway
@@ -169,18 +170,27 @@ class Jobs:
                         old = time.time() - (d / "clip.json").stat().st_mtime > 14 * 86400
                     except OSError:
                         old = True
-                    if old or int(state.get("auto_retries") or 0) >= self.AUTO_TRIES:
+                    if old or self._auto_tries(state) >= self.AUTO_TRIES:
                         continue
                 keys.append(f"{work.name}/{d.name}")
         return keys
+
+    @staticmethod
+    def _auto_tries(state: dict) -> int:
+        """How often this version of the program has tried the clip by itself. Tries made by an older version do not count:
+        an update is the very thing that can make the download work (a newer tool, another picture quality)."""
+        from .. import review
+
+        return int(state.get("auto_retries") or 0) if state.get("auto_retries_by") == review.RUNNING_STAMP else 0
 
     def retry_failed(self) -> int:
         """Try again, without a press, the clips whose download failed. Returns how many were started.
 
         Called a little after the program starts (so also right after an update) and after a Repair that ended well. Nothing
         is started while another job runs, while something the program needs is missing, or before captions are set up; a
-        clip is tried at most twice this way, so a stream that has left the site is not asked for at every start."""
-        from .. import health
+        clip is tried at most twice this way by one version of the program, so a stream that has left the site is not asked
+        for at every start, and a new version gets its own two tries."""
+        from .. import health, review
         from ...core.work import read_json, update_clip
 
         if self.running() or self.finishing or self.maint["running"]:
@@ -192,7 +202,7 @@ class Jobs:
             return 0
         for key in keys:
             path = self.cfg.data_dir / "work" / key.split("/")[0] / "clips" / key.split("/")[1] / "clip.json"
-            update_clip(path, {"auto_retries": int(read_json(path, {}).get("auto_retries") or 0) + 1})
+            update_clip(path, {"auto_retries": self._auto_tries(read_json(path, {})) + 1, "auto_retries_by": review.RUNNING_STAMP})
         log.info("%d clip(s) whose video could not be fetched are tried again by the program itself", len(keys))
         self.start_redo({"keys": keys})
         return len(keys)
@@ -216,7 +226,67 @@ class Jobs:
         keys = [str(k) for k in (raw.get("keys") or []) if isinstance(k, str)][:300]
         if not keys or not all(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", k) for k in keys):
             raise ValueError("No clip was named to try again.")
-        return self._start_job(["redo", *keys], f"trying {len(keys)} clip(s) again: {', '.join(keys[:6])}{' ...' if len(keys) > 6 else ''}")
+        keys = list(dict.fromkeys(keys))
+        self._not_updating()
+        with self._lock:
+            busy = self.running()
+            if busy:
+                # Another job is working (very often the one that tries other failed clips again): the clip waits for its
+                # turn. It used to be refused with "another job is still running", for every press but the first.
+                new = [k for k in keys if k not in self.redo_now and k not in self.redo_waiting]
+                self.redo_waiting += new
+                waiting = len(self.redo_waiting)
+        if busy:
+            if new:
+                log.info("%d clip(s) wait to be tried again when the job that is running now ends: %s", len(new), ", ".join(new[:6]) + (" ..." if len(new) > 6 else ""))
+                self._redo_when_free()
+            return {**self.status(), "queued": len(new), "queued_already": len(keys) - len(new), "redo_waiting": waiting}
+        result = self._start_job(["redo", *keys], f"trying {len(keys)} clip(s) again: {', '.join(keys[:6])}{' ...' if len(keys) > 6 else ''}")
+        self.redo_now = set(keys)
+        return result
+
+    def _redo_next(self) -> int:
+        """Start the clips that waited for their turn. Returns how many were started (0 while a job still runs)."""
+        from ...core.work import done, read_json
+
+        with self._lock:
+            if self.running() or (self.maint["running"] and self.maint.get("name") == "Update"):
+                return 0
+            keys, self.redo_waiting = self.redo_waiting, []
+        # The job that has just ended may have made some of them already, and a clip may have been rejected meanwhile.
+        still = []
+        for key in keys:
+            d = self.cfg.data_dir / "work" / key.split("/")[0] / "clips" / key.split("/")[1]
+            state = read_json(d / "clip.json", {})
+            if state and state.get("status") not in ("rejected", "deleted") and (state.get("error") or not done(d / "source.mp4")):
+                still.append(key)
+        if not still:
+            return 0
+        try:
+            self.start_redo({"keys": still})
+        except Exception as e:  # said on the page and in the log; the Try again button still works
+            self.run_problem = f"THE CLIPS THAT WAITED TO BE TRIED AGAIN COULD NOT BE STARTED at {time.strftime('%H:%M:%S')}: {e}"
+            self.run_seen = True
+            log.error(self.run_problem, exc_info=not isinstance(e, ValueError))
+            return 0
+        return len(still)
+
+    def _redo_when_free(self) -> None:
+        """Wait, in the background, for the running job to end, then start the clips that wait."""
+        with self._lock:
+            if self._redo_waiter:
+                return
+            self._redo_waiter = True
+
+        def go() -> None:
+            try:
+                while self.redo_waiting:
+                    time.sleep(2)
+                    self._redo_next()
+            finally:
+                self._redo_waiter = False
+
+        threading.Thread(target=go, daemon=True, name="redo-when-free").start()
 
     def start_cut(self, raw: dict) -> dict:
         """Make clips from a range the person chose (the same as ``clipper cut``), as the one finished-stream job."""
@@ -277,6 +347,7 @@ class Jobs:
                 else:
                     self.run_proc.terminate()
                 self.run_proc = None  # stopped on purpose: not a failure to report
+                waited, self.redo_waiting = len(self.redo_waiting), []  # Stop means stop: nothing starts by itself after it
                 with self.run_log_path.open("a", encoding="utf-8") as fh:
-                    fh.write(f"{time.strftime('%H:%M:%S')} stopped\n")
+                    fh.write(f"{time.strftime('%H:%M:%S')} stopped" + (f"; {waited} clip(s) that waited to be tried again were not started" if waited else "") + "\n")
         return self.status()

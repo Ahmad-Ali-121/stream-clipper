@@ -120,7 +120,7 @@ def test_an_older_tool_is_refused_in_words_that_say_what_to_press(tmp_path, monk
     exe.write_bytes(b"a tool that does not say its version at all")
     assert tools.tool_version(str(exe)) is None and tools.twitch_downloader(tmp_path) == str(exe)   # not known to be old: it is tried
     fetch = (SRC / "streams" / "fetch.py").read_text(encoding="utf-8")
-    assert fetch.count("twitch_downloader(cfg.data_dir)") == 2 and 'find_tool("TwitchDownloaderCLI"' not in fetch   # the chat and the video both ask
+    assert fetch.count("twitch_downloader(cfg.data_dir)") == 3 and 'find_tool("TwitchDownloaderCLI"' not in fetch   # the chat, the video and the list of qualities all ask
 
 
 def test_the_setup_check_turns_red_for_an_older_tool(tmp_path, monkeypatch):
